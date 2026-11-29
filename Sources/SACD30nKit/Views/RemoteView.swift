@@ -7,6 +7,8 @@ struct RemoteView: View {
     @Environment(MarantzControl.self) private var ip
     @AppStorage(VolumeTarget.storageKey) private var volumeTargetRaw = VolumeTarget.amp.rawValue
     @State private var sheet: ActiveSheet?
+    /// 넓은 화면에서 축소 전 리모컨 크기
+    @State private var wideNaturalSize: CGSize = .zero
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     /// 아이패드처럼 가로 공간이 넓으면 리모컨을 좌우 두 열로 펼친다.
@@ -24,17 +26,20 @@ struct RemoteView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                remoteBody
+        Group {
+            if isWide {
+                fittedRemote
+            } else {
+                ScrollView {
+                    remoteBody
+                        .frame(maxWidth: 420)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 32)
+                        .frame(maxWidth: .infinity)
+                }
+                .scrollIndicators(.hidden)
             }
-            .frame(maxWidth: isWide ? 960 : 420)
-            .padding(.horizontal, isWide ? 32 : 16)
-            .padding(.top, isWide ? 24 : 0)
-            .padding(.bottom, 32)
-            .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
         .background(Color(white: 0.05).ignoresSafeArea())
         .environment(\.colorScheme, .dark)
         .sheet(item: $sheet) { item in
@@ -57,6 +62,39 @@ struct RemoteView: View {
         }
     }
 
+    // MARK: - 넓은 화면: 한 화면에 맞추기
+
+    /// 넓은 화면에서 리모컨을 원래 크기로 그린 뒤, 화면 높이·폭에 맞게 통째로 줄인다.
+    /// 아이패드 가로 화면이나 탭바가 있는 앱 안에서도 스크롤 없이 전체가 보인다.
+    private var fittedRemote: some View {
+        GeometryReader { geo in
+            let margin: CGFloat = 20
+            let available = CGSize(width: max(geo.size.width - margin * 2, 1),
+                                   height: max(geo.size.height - margin * 2, 1))
+            let scale = wideNaturalSize == .zero ? 1 : min(
+                1.25,
+                available.width / wideNaturalSize.width,
+                available.height / wideNaturalSize.height
+            )
+            remoteBody
+                .frame(width: Self.wideNaturalWidth)
+                .fixedSize(horizontal: false, vertical: true)
+                .background(
+                    GeometryReader { inner in
+                        Color.clear.preference(key: NaturalSizeKey.self, value: inner.size)
+                    }
+                )
+                .scaleEffect(scale)
+                .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .onPreferenceChange(NaturalSizeKey.self) { size in
+            if size != wideNaturalSize { wideNaturalSize = size }
+        }
+    }
+
+    /// 넓은 화면에서 리모컨을 그리는 기준 폭 (실제 표시는 화면에 맞게 확대·축소)
+    private static let wideNaturalWidth: CGFloat = 880
+
     // MARK: - 리모컨 본체
 
     private var remoteBody: some View {
@@ -69,7 +107,7 @@ struct RemoteView: View {
             if isWide {
                 // 왼쪽: 전원·소스·재생·AMP / 오른쪽: 메뉴·휠·번호 키
                 HStack(alignment: .top, spacing: 40) {
-                    VStack(spacing: 26) {
+                    VStack(spacing: 20) {
                         topRow
                         sourcePanel
                         transport
@@ -81,7 +119,7 @@ struct RemoteView: View {
                         .fill(Color.white.opacity(0.06))
                         .frame(width: 1)
 
-                    VStack(spacing: 26) {
+                    VStack(spacing: 20) {
                         menuRow
                         cursorPad
                         backSetupRow
@@ -283,8 +321,8 @@ struct RemoteView: View {
                                         Color(red: 0.70, green: 0.55, blue: 0.34)],
                                startPoint: .top, endPoint: .bottom)
             )
-            .padding(.top, 56)
-            .padding(.bottom, 8)
+            .padding(.top, isWide ? 12 : 56)
+            .padding(.bottom, isWide ? 0 : 8)
     }
 
     private func numberKey(_ n: Int, _ letters: String) -> some View {
@@ -526,4 +564,11 @@ private extension Text {
     RemoteView()
         .environment(HEOSClient())
         .environment(MarantzControl())
+}
+
+private struct NaturalSizeKey: PreferenceKey {
+    static var defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        value = nextValue()
+    }
 }
