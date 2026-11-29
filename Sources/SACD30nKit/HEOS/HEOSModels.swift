@@ -87,31 +87,3 @@ struct HEOSInput: Identifiable, Hashable {
         HEOSInput(mid: "inputs/usbdac"),
     ]
 }
-
-struct HEOSFavorite: Identifiable, Hashable {
-    /// play_preset 에 쓰는 1부터 시작하는 번호
-    let index: Int
-    let name: String
-    let imageURL: URL?
-
-    var id: Int { index }
-}
-
-struct HEOSQueueItem: Identifiable, Hashable {
-    let qid: Int
-    let song: String
-    let artist: String
-    let album: String
-    let imageURL: URL?
-
-    var id: Int { qid }
-
-    init?(_ dict: [String: Any]) {
-        guard let qid = heosInt(dict["qid"]) else { return nil }
-        self.qid = qid
-        song = dict["song"] as? String ?? ""
-        artist = dict["artist"] as? String ?? ""
-        album = dict["album"] as? String ?? ""
-        imageURL = (dict["image_url"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
-    }
-}

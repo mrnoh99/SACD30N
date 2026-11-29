@@ -16,7 +16,7 @@ struct RemoteView: View {
     private var isWide: Bool { horizontalSizeClass == .regular }
 
     enum ActiveSheet: String, Identifiable {
-        case settings, favorites, queue
+        case settings
         var id: String { rawValue }
     }
 
@@ -45,8 +45,6 @@ struct RemoteView: View {
         .sheet(item: $sheet) { item in
             switch item {
             case .settings: SettingsView()
-            case .favorites: FavoritesView()
-            case .queue: QueueView()
             }
         }
         .alert("알림", isPresented: Binding(
@@ -98,16 +96,14 @@ struct RemoteView: View {
     // MARK: - 리모컨 본체
 
     private var remoteBody: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: isWide ? 14 : 22) {
             StatusHeader(
-                onSettings: { sheet = .settings },
-                onFavorites: { sheet = .favorites },
-                onQueue: { sheet = .queue }
+                onSettings: { sheet = .settings }
             )
             if isWide {
                 // 왼쪽: 전원·소스·재생·AMP / 오른쪽: 메뉴·휠·번호 키
                 HStack(alignment: .top, spacing: 40) {
-                    VStack(spacing: 20) {
+                    VStack(spacing: 14) {
                         topRow
                         sourcePanel
                         transport
@@ -119,7 +115,7 @@ struct RemoteView: View {
                         .fill(Color.white.opacity(0.06))
                         .frame(width: 1)
 
-                    VStack(spacing: 20) {
+                    VStack(spacing: 14) {
                         menuRow
                         cursorPad
                         backSetupRow
@@ -141,7 +137,7 @@ struct RemoteView: View {
             bottomLogo
         }
         .padding(.horizontal, isWide ? 32 : 18)
-        .padding(.vertical, isWide ? 28 : 24)
+        .padding(.vertical, isWide ? 18 : 24)
         .background(
             RoundedRectangle(cornerRadius: 30, style: .continuous)
                 .fill(LinearGradient(colors: [Color(white: 0.24), Color(white: 0.13)],
@@ -399,8 +395,6 @@ private struct StatusHeader: View {
     @Environment(HEOSClient.self) private var heos
     @Environment(MarantzControl.self) private var ip
     let onSettings: () -> Void
-    let onFavorites: () -> Void
-    let onQueue: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
@@ -412,10 +406,6 @@ private struct StatusHeader: View {
                 .foregroundStyle(.white.opacity(0.7))
                 .lineLimit(1)
             Spacer()
-            Button(action: onFavorites) { Image(systemName: "star") }
-                .disabled(!heos.isConnected)
-            Button(action: onQueue) { Image(systemName: "list.bullet") }
-                .disabled(!heos.isConnected)
             Button(action: onSettings) { Image(systemName: "gearshape") }
         }
         .font(.footnote)

@@ -46,8 +46,6 @@ final class HEOSClient {
 
     private(set) var inputs: [HEOSInput] = HEOSInput.defaults
     private(set) var inputsFromDevice = false
-    private(set) var favorites: [HEOSFavorite] = []
-    private(set) var isLoadingFavorites = false
 
     var lastError: String?
     /// 슬라이더를 움직이는 동안에는 기기에서 온 볼륨 이벤트를 무시한다.
@@ -193,7 +191,6 @@ final class HEOSClient {
         selectedPid = pid
         UserDefaults.standard.set(pid, forKey: Keys.pid)
         nowPlaying = nil
-        favorites = []
         Task {
             await refreshPlayerState()
             await loadInputs()
@@ -320,50 +317,6 @@ final class HEOSClient {
 
     func playInput(_ input: HEOSInput) {
         run("browse/play_input", [("input", input.mid)])
-    }
-
-    // MARK: - 즐겨찾기 (HEOS Favorites)
-
-    func loadFavorites() async {
-        isLoadingFavorites = true
-        defer { isLoadingFavorites = false }
-        do {
-            let r = try await connection.send("browse/browse", [("sid", "1028")], timeout: 10)
-            favorites = r.payloadArray.enumerated().map { index, item in
-                HEOSFavorite(
-                    index: index + 1,
-                    name: item["name"] as? String ?? "즐겨찾기 \(index + 1)",
-                    imageURL: (item["image_url"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
-                )
-            }
-        } catch {
-            lastError = "즐겨찾기를 불러오지 못했습니다. HEOS 계정 로그인이 필요할 수 있습니다.\n\(error.localizedDescription)"
-        }
-    }
-
-    func playFavorite(_ favorite: HEOSFavorite) {
-        run("browse/play_preset", [("preset", String(favorite.index))])
-    }
-
-    // MARK: - 재생 대기열
-
-    private(set) var queue: [HEOSQueueItem] = []
-    private(set) var isLoadingQueue = false
-
-    func loadQueue() async {
-        guard let pid = selectedPid else { return }
-        isLoadingQueue = true
-        defer { isLoadingQueue = false }
-        do {
-            let r = try await connection.send("player/get_queue", [("pid", String(pid)), ("range", "0,199")], timeout: 10)
-            queue = r.payloadArray.compactMap(HEOSQueueItem.init)
-        } catch {
-            lastError = "대기열을 불러오지 못했습니다.\n\(error.localizedDescription)"
-        }
-    }
-
-    func playQueueItem(_ item: HEOSQueueItem) {
-        run("player/play_queue", [("qid", String(item.qid))])
     }
 
     // MARK: - 공통
