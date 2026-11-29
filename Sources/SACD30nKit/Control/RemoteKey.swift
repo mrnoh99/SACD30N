@@ -9,10 +9,10 @@ enum RemoteKey: Hashable {
     // 재생
     case previous, playPause, next, stop
     // AMP 블록 (Model 30 은 SACD 30n 리모컨 버스로만 제어된다)
-    case volumeUp, volumeDown, mute
+    case inputUp, inputDown, toneBalance, volumeUp, volumeDown, mute
     case ampInputCD, ampInputLine1, ampInputLine2, ampInputRecorder, ampInputPhono
     // 메뉴
-    case queueProgram, option, back, setup
+    case queueProgram, option, cursorUp, cursorDown, cursorLeft, cursorRight, enter, back, setup
     // 숫자 및 하단
     case digit(Int), plus10, clear, random, repeatMode, info, dimmer
 }
@@ -44,18 +44,39 @@ struct RemoteDispatcher {
     let volumeTarget: VolumeTarget
 
     func press(_ key: RemoteKey) {
+        if ip.isConnected, let index = ampInputIndex(for: key) {
+            ip.setAmpInput(index)
+            ip.send(MarantzControl.ampInputs[index].code)
+            return
+        }
         if ip.isConnected, let command = ipCommand(for: key) {
             ip.send(command)
         } else if let action = heosFallback(for: key) {
             action()
-        } else {
+        } else if key != .toneBalance {
             heos.lastError = "이 키는 IP 제어(23번 포트) 연결이 필요합니다.\n설정에서 IP 제어 상태를 확인하세요."
         }
     }
 
     func isAvailable(_ key: RemoteKey) -> Bool {
+        if key == .toneBalance { return false }
         if ip.isConnected { return ipCommand(for: key) != nil }
         return heosFallback(for: key) != nil
+    }
+
+    /// 앰프 입력 키를 눌렀을 때 선택될 입력 번호 (MarantzControl.ampInputs 기준).
+    private func ampInputIndex(for key: RemoteKey) -> Int? {
+        let count = MarantzControl.ampInputs.count
+        switch key {
+        case .inputUp: return (ip.ampInputIndex + 1) % count
+        case .inputDown: return (ip.ampInputIndex + count - 1) % count
+        case .ampInputCD: return 0
+        case .ampInputLine1: return 1
+        case .ampInputLine2: return 2
+        case .ampInputRecorder: return 3
+        case .ampInputPhono: return 4
+        default: return nil
+        }
     }
 
     /// ND8006 protocol v1.1.0 의 RCRC5(리모컨 코드 에뮬레이션)·SI·PW·MV·MU·BD 명령.
@@ -92,6 +113,9 @@ struct RemoteDispatcher {
         case .ampInputLine2: return "IRTX1600010"
         case .ampInputRecorder: return "IRTX26063"
         case .ampInputPhono: return "IRTX21063"
+        case .inputUp, .inputDown:
+            return ampInputIndex(for: key).map { MarantzControl.ampInputs[$0].code }
+        case .toneBalance: return nil
         // AMP 키는 음소거(IRTX1613)가 동작하는 것과 같은 IRTX 경로로 보낸다.
         case .volumeUp: return volumeTarget == .amp ? "IRTX1616" : "MVUP"
         case .volumeDown: return volumeTarget == .amp ? "IRTX1617" : "MVDOWN"
@@ -101,6 +125,11 @@ struct RemoteDispatcher {
 
         case .queueProgram: return ip.source == "CD" ? "RCRC52503600" : "RCRC52503610"
         case .option: return "RCRC52508220"
+        case .cursorUp: return "RCRC52508000"
+        case .cursorDown: return "RCRC52508100"
+        case .cursorLeft: return "RCRC52508500"
+        case .cursorRight: return "RCRC52508600"
+        case .enter: return "RCRC52508700"
         case .back: return "RCRC52508710"
         case .setup: return "RCRC52508200"
 

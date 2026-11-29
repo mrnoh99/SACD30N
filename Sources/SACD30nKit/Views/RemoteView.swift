@@ -66,6 +66,7 @@ struct RemoteView: View {
             transport
             ampPanel
             menuRow
+            cursorPad
             backSetupRow
             numberPad
         }
@@ -139,36 +140,35 @@ struct RemoteView: View {
         }
     }
 
-    /// Model 30 은 네트워크 제어가 없어서 SACD 30n 리모컨 버스로 보낼 수 있는 키만 둔다.
+    /// 실물 리모컨의 AMP 블록. MODEL 30 은 SACD 30n 리모컨 버스(IRTX)로 제어한다.
+    /// INPUT ∧∨ 는 CD → LINE 1 → LINE 2 → RECORDER → PHONO 순서로 앰프 입력을 바꾼다.
     private var ampPanel: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 0) {
-                ForEach(ampInputs, id: \.title) { input in
-                    textKey(input.key, input.title, size: 50)
-                        .frame(maxWidth: .infinity)
+        Grid(horizontalSpacing: 0, verticalSpacing: 6) {
+            GridRow {
+                iconKey(.inputUp, "chevron.up", size: 66, iconSize: 22)
+                captioned("TONE/BALANCE") { roundKeyPlaceholder(size: 50) }
+                iconKey(.volumeUp, "plus", size: 66, iconSize: 24)
+            }
+            GridRow {
+                VStack(spacing: 2) {
+                    Text("INPUT").panelCaption()
+                    Text(MarantzControl.ampInputs[ip.ampInputIndex].name)
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Color(red: 1.0, green: 0.74, blue: 0.32))
                 }
+                Color.clear.frame(height: 1)
+                Text("VOLUME").panelCaption()
             }
-            Text("INPUT").panelCaption()
-                .padding(.bottom, 10)
-            HStack {
-                iconKey(.volumeDown, "minus", size: 62, iconSize: 22)
-                    .frame(maxWidth: .infinity)
-                iconKey(.mute, isMuted ? "speaker.slash.fill" : "speaker.slash", size: 54, iconSize: 17,
+            GridRow {
+                iconKey(.inputDown, "chevron.down", size: 66, iconSize: 22)
+                iconKey(.mute, isMuted ? "speaker.slash.fill" : "speaker.slash", size: 50, iconSize: 16,
                         active: isMuted)
-                    .frame(maxWidth: .infinity)
-                iconKey(.volumeUp, "plus", size: 62, iconSize: 22)
-                    .frame(maxWidth: .infinity)
+                iconKey(.volumeDown, "minus", size: 66, iconSize: 24)
             }
-            Text("VOLUME").panelCaption()
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
         .background(PanelOutline(title: volumeTarget == .amp ? "AMP" : "SACD 30n"))
-    }
-
-    private var ampInputs: [(key: RemoteKey, title: String)] {
-        [(.ampInputCD, "CD"), (.ampInputLine1, "LINE 1"), (.ampInputLine2, "LINE 2"),
-         (.ampInputRecorder, "REC"), (.ampInputPhono, "PHONO")]
     }
 
     private var isMuted: Bool {
@@ -189,6 +189,13 @@ struct RemoteView: View {
             }
         }
         .padding(.horizontal, 22)
+    }
+
+    private var cursorPad: some View {
+        CursorPad(
+            isEnabled: dispatcher.isAvailable(.enter),
+            action: { key in press(key) }
+        )
     }
 
     private var backSetupRow: some View {
@@ -279,6 +286,12 @@ struct RemoteView: View {
         self.key(key, size: size) { Color.clear }
     }
 
+    private func roundKeyPlaceholder(size: CGFloat) -> some View {
+        Button {} label: { Color.clear }
+            .buttonStyle(RoundKeyStyle(size: size, active: false))
+            .disabled(true)
+    }
+
     private func captioned<Content: View>(_ caption: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 5) {
             Text(caption).keyCaption()
@@ -339,6 +352,53 @@ private struct StatusHeader: View {
     }
 }
 
+// MARK: - 원형 커서 패드
+
+private struct CursorPad: View {
+    let isEnabled: Bool
+    let action: (RemoteKey) -> Void
+
+    private let gold = Color(red: 0.80, green: 0.64, blue: 0.36)
+    private let diameter: CGFloat = 230
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(RadialGradient(colors: [Color(white: 0.10), Color(white: 0.03)],
+                                     center: .center, startRadius: 10, endRadius: diameter / 2))
+                .overlay(Circle().stroke(
+                    LinearGradient(colors: [gold, gold.opacity(0.4), gold],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 3))
+                .shadow(color: .black.opacity(0.6), radius: 6, y: 3)
+
+            direction(.cursorUp, glyph: Capsule().frame(width: 2, height: 16), offset: CGSize(width: 0, height: -82))
+            direction(.cursorDown, glyph: Capsule().frame(width: 2, height: 16), offset: CGSize(width: 0, height: 82))
+            direction(.cursorLeft, glyph: Capsule().frame(width: 16, height: 2), offset: CGSize(width: -82, height: 0))
+            direction(.cursorRight, glyph: Capsule().frame(width: 16, height: 2), offset: CGSize(width: 82, height: 0))
+
+            Button { action(.enter) } label: {
+                Text("ENTER").font(.system(size: 14, weight: .semibold))
+            }
+            .buttonStyle(RoundKeyStyle(size: 88, active: false))
+        }
+        .frame(width: diameter, height: diameter)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.5)
+    }
+
+    private func direction<G: View>(_ key: RemoteKey, glyph: G, offset: CGSize) -> some View {
+        Button { action(key) } label: {
+            glyph
+                .foregroundStyle(.white.opacity(0.8))
+                .frame(width: 64, height: 64)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressHighlightStyle())
+        .offset(offset)
+    }
+}
+
 // MARK: - 스타일
 
 private struct RoundKeyStyle: ButtonStyle {
@@ -373,6 +433,13 @@ private struct RoundKeyStyle: ButtonStyle {
                 .contentShape(Circle())
                 .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
         }
+    }
+}
+
+private struct PressHighlightStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(Circle().fill(Color.white.opacity(configuration.isPressed ? 0.12 : 0)))
     }
 }
 

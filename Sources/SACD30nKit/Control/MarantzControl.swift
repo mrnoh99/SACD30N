@@ -41,6 +41,24 @@ final class MarantzControl {
 
     var isConnected: Bool { status == .connected }
 
+    /// MODEL 30 입력 (SACD 30n 리모컨 버스로 보내는 IRTX 코드). 앰프는 상태를 알려 주지 않으므로
+    /// 마지막으로 고른 입력을 기억해 INPUT ∧∨ 의 기준으로 쓴다.
+    nonisolated static let ampInputs: [(code: String, name: String)] = [
+        ("IRTX20063", "CD"),
+        ("IRTX17063", "LINE 1"),
+        ("IRTX1600010", "LINE 2"),
+        ("IRTX26063", "RECORDER"),
+        ("IRTX21063", "PHONO"),
+    ]
+    nonisolated private static let ampInputKey = "sacd30n.ampInput"
+    private(set) var ampInputIndex: Int = min(max(UserDefaults.standard.integer(forKey: MarantzControl.ampInputKey), 0), 4)
+
+    func setAmpInput(_ index: Int) {
+        guard Self.ampInputs.indices.contains(index) else { return }
+        ampInputIndex = index
+        UserDefaults.standard.set(index, forKey: Self.ampInputKey)
+    }
+
     private var host = ""
     private var wantsConnection = false
     private var connection: NWConnection?
