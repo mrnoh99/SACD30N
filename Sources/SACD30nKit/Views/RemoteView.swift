@@ -68,6 +68,7 @@ struct RemoteView: View {
             cursorPad
             backSetupRow
             numberPad
+            bottomLogo
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 24)
@@ -228,16 +229,30 @@ struct RemoteView: View {
             GridRow {
                 numberKey(9, letters[8])
                 numberKey(0, "")
-                captioned(" ") { textKey(.plus10, "+10", size: 48) }.frame(maxWidth: .infinity)
+                captioned(" ") { textKey(.plus10, "a/A", size: 48) }.frame(maxWidth: .infinity)
                 captioned(" ") { textKey(.clear, "CLEAR", size: 48) }.frame(maxWidth: .infinity)
             }
             GridRow {
                 captioned("RANDOM") { iconKey(.random, "shuffle", size: 44, iconSize: 14) }.frame(maxWidth: .infinity)
                 captioned("REPEAT") { iconKey(.repeatMode, "repeat", size: 44, iconSize: 14) }.frame(maxWidth: .infinity)
-                captioned("INFO") { iconKey(.info, "info", size: 44, iconSize: 15) }.frame(maxWidth: .infinity)
-                captioned("DIMMER") { iconKey(.dimmer, "sun.max", size: 44, iconSize: 15) }.frame(maxWidth: .infinity)
+                captioned("INFO") { plainKey(.info, size: 44) }.frame(maxWidth: .infinity)
+                captioned("DIMMER") { plainKey(.dimmer, size: 44) }.frame(maxWidth: .infinity)
             }
         }
+    }
+
+    /// 실물 리모컨 아래쪽 로고 자리. 상표 대신 기기 이름을 금색 글자로 넣는다.
+    private var bottomLogo: some View {
+        Text("SACD 30n")
+            .font(.system(size: 20, weight: .bold, design: .serif))
+            .tracking(3)
+            .foregroundStyle(
+                LinearGradient(colors: [Color(red: 0.93, green: 0.80, blue: 0.58),
+                                        Color(red: 0.70, green: 0.55, blue: 0.34)],
+                               startPoint: .top, endPoint: .bottom)
+            )
+            .padding(.top, 56)
+            .padding(.bottom, 8)
     }
 
     private func numberKey(_ n: Int, _ letters: String) -> some View {
