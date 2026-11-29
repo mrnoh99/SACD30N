@@ -53,13 +53,12 @@ struct RemoteDispatcher {
             ip.send(command)
         } else if let action = heosFallback(for: key) {
             action()
-        } else if key != .toneBalance {
+        } else {
             heos.lastError = "이 키는 IP 제어(23번 포트) 연결이 필요합니다.\n설정에서 IP 제어 상태를 확인하세요."
         }
     }
 
     func isAvailable(_ key: RemoteKey) -> Bool {
-        if key == .toneBalance { return false }
         if ip.isConnected { return ipCommand(for: key) != nil }
         return heosFallback(for: key) != nil
     }
@@ -115,7 +114,8 @@ struct RemoteDispatcher {
         case .ampInputPhono: return "IRTX21063"
         case .inputUp, .inputDown:
             return ampInputIndex(for: key).map { MarantzControl.ampInputs[$0].code }
-        case .toneBalance: return nil
+        // MODEL 30 의 TONE/BALANCE 는 톤·밸런스 회로 켜기/끄기 토글 = Marantz 앰프의 Source Direct (ND8006 protocol "AMP: Source Direct")
+        case .toneBalance: return "IRTX1634"
         // AMP 키는 음소거(IRTX1613)가 동작하는 것과 같은 IRTX 경로로 보낸다.
         case .volumeUp: return volumeTarget == .amp ? "IRTX1616" : "MVUP"
         case .volumeDown: return volumeTarget == .amp ? "IRTX1617" : "MVDOWN"

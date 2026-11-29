@@ -21,7 +21,7 @@
 | FAVORITES | `RCRC52511921` | ⏮ ⏯ ⏭ ⏹ | `RCRC52503300` `RCRC52505300` `RCRC52503200` `RCRC52505400` |
 | VOLUME + − (AMP) | `IRTX1616` / `IRTX1617` | 음소거 (AMP) | `IRTX1613` |
 | INPUT ∧ ∨ (AMP) | CD `IRTX20063` → LINE 1 `IRTX17063` → LINE 2 `IRTX1600010` → RECORDER `IRTX26063` → PHONO `IRTX21063` 순서로 전환 | | |
-| 커서 ↑↓←→ / ENTER | `RCRC52508000` `8100` `8500` `8600` / `RCRC52508700` | TONE/BALANCE | IP 명령 없음 (비활성) |
+| 커서 ↑↓←→ / ENTER | `RCRC52508000` `8100` `8500` `8600` / `RCRC52508700` | TONE/BALANCE (AMP) | `IRTX1634` (Source Direct 토글 = 톤·밸런스 회로 켜기/끄기) |
 | 볼륨/음소거 (SACD 30n 선택 시) | `MVUP` `MVDOWN` `MUON` `MUOFF` | | |
 | QUEUE / PROGRAM | `RCRC52503610` / CD일 때 `RCRC52503600` | OPTION | `RCRC52508220` |
 | BACK / SETUP | `RCRC52508710` / `RCRC52508200` | | |
@@ -30,7 +30,7 @@
 
 명령 출처: Marantz ND8006 IP 제어 프로토콜 v1.1.0 (SACD 30n과 같은 세대 네트워크 플레이어).
 AMP 키는 SACD 30n과 Marantz MODEL 30이 **REMOTE CONTROL 단자**로 연결되어 있어야 동작합니다.
-MODEL 30은 네트워크 제어가 없어서 앱에서는 볼륨·음소거·입력만 동작합니다. INPUT ∧∨는 마지막으로 고른 입력을 기억해서 그다음 입력으로 넘깁니다 (TONE/BALANCE는 비활성).
+MODEL 30은 네트워크 제어가 없어서 앱에서는 볼륨·음소거·입력만 동작합니다. INPUT ∧∨는 마지막으로 고른 입력을 기억해서 그다음 입력으로 넘깁니다 (TONE/BALANCE는 톤 회로 켜기/끄기 토글).
 설정에서 볼륨·음소거 키 대상을 **SACD 30n 가변 출력**으로 바꿀 수 있습니다.
 
 ## 기능

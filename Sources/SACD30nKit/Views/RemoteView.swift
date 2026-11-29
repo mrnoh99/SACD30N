@@ -216,7 +216,7 @@ struct RemoteView: View {
         Grid(horizontalSpacing: 0, verticalSpacing: 6) {
             GridRow {
                 iconKey(.inputUp, "chevron.up", size: 66, iconSize: 22)
-                captioned("TONE/BALANCE") { roundKeyPlaceholder(size: 50) }
+                captioned("TONE/BALANCE") { plainKey(.toneBalance, size: 50) }
                 iconKey(.volumeUp, "plus", size: 66, iconSize: 24)
             }
             GridRow {
@@ -383,12 +383,6 @@ struct RemoteView: View {
 
     private func plainKey(_ key: RemoteKey, size: CGFloat) -> some View {
         self.key(key, size: size) { Color.clear }
-    }
-
-    private func roundKeyPlaceholder(size: CGFloat) -> some View {
-        Button {} label: { Color.clear }
-            .buttonStyle(RoundKeyStyle(size: size, active: false))
-            .disabled(true)
     }
 
     private func captioned<Content: View>(_ caption: String, @ViewBuilder content: () -> Content) -> some View {
