@@ -48,28 +48,38 @@ public final class SACD30nController {
 ///
 /// 넣는 앱의 Info.plist 에는 `NSLocalNetworkUsageDescription` 이 있어야 한다.
 public struct SACD30nRemoteView: View {
-    @State private var controller: SACD30nController
+    /// 넣는 앱이 직접 넘긴 컨트롤러
+    private let external: SACD30nController?
+    /// 넘기지 않았을 때 화면이 처음 나타날 때 한 번만 만든다.
+    /// (`State(initialValue:)` 로 만들면 부모 화면이 다시 그려질 때마다 새 객체가 생겼다 버려진다)
+    @State private var owned: SACD30nController?
     @Environment(\.scenePhase) private var scenePhase
 
     public init(controller: SACD30nController? = nil) {
-        _controller = State(initialValue: controller ?? SACD30nController())
+        external = controller
     }
 
     public var body: some View {
-        RemoteView()
-            .environment(controller.heos)
-            .environment(controller.ip)
-            .task { controller.connect() }
-            .onChange(of: scenePhase) { _, phase in
-                switch phase {
-                case .active:
-                    controller.connect()
-                    controller.ip.refresh()
-                case .background:
-                    controller.disconnect()
-                default:
-                    break
+        if let controller = external ?? owned {
+            RemoteView()
+                .environment(controller.heos)
+                .environment(controller.ip)
+                .task { controller.connect() }
+                .onChange(of: scenePhase) { _, phase in
+                    switch phase {
+                    case .active:
+                        controller.connect()
+                        controller.ip.refresh()
+                    case .background:
+                        controller.disconnect()
+                    default:
+                        break
+                    }
                 }
-            }
+        } else {
+            Color(white: 0.05)
+                .ignoresSafeArea()
+                .onAppear { owned = SACD30nController() }
+        }
     }
 }
