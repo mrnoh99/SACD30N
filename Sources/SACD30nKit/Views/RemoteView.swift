@@ -7,6 +7,11 @@ struct RemoteView: View {
     @Environment(MarantzControl.self) private var ip
     @AppStorage(VolumeTarget.storageKey) private var volumeTargetRaw = VolumeTarget.amp.rawValue
     @State private var sheet: ActiveSheet?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    /// 아이패드처럼 가로 공간이 넓으면 리모컨을 좌우 두 열로 펼친다.
+    /// (Split View 등으로 좁아지면 자동으로 한 열로 돌아간다)
+    private var isWide: Bool { horizontalSizeClass == .regular }
 
     enum ActiveSheet: String, Identifiable {
         case settings, favorites, queue
@@ -23,8 +28,9 @@ struct RemoteView: View {
             VStack(spacing: 16) {
                 remoteBody
             }
-            .frame(maxWidth: 420)
-            .padding(.horizontal, 16)
+            .frame(maxWidth: isWide ? 960 : 420)
+            .padding(.horizontal, isWide ? 32 : 16)
+            .padding(.top, isWide ? 24 : 0)
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity)
         }
@@ -60,18 +66,44 @@ struct RemoteView: View {
                 onFavorites: { sheet = .favorites },
                 onQueue: { sheet = .queue }
             )
-            topRow
-            sourcePanel
-            transport
-            ampPanel
-            menuRow
-            cursorPad
-            backSetupRow
-            numberPad
+            if isWide {
+                // 왼쪽: 전원·소스·재생·AMP / 오른쪽: 메뉴·휠·번호 키
+                HStack(alignment: .top, spacing: 40) {
+                    VStack(spacing: 26) {
+                        topRow
+                        sourcePanel
+                        transport
+                        ampPanel
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    Rectangle()
+                        .fill(Color.white.opacity(0.06))
+                        .frame(width: 1)
+
+                    VStack(spacing: 26) {
+                        menuRow
+                        cursorPad
+                        backSetupRow
+                        numberPad
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                topRow
+                sourcePanel
+                transport
+                ampPanel
+                menuRow
+                cursorPad
+                backSetupRow
+                numberPad
+            }
             bottomLogo
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 24)
+        .padding(.horizontal, isWide ? 32 : 18)
+        .padding(.vertical, isWide ? 28 : 24)
         .background(
             RoundedRectangle(cornerRadius: 30, style: .continuous)
                 .fill(LinearGradient(colors: [Color(white: 0.24), Color(white: 0.13)],

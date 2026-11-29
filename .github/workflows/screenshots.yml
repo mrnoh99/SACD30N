@@ -1,0 +1,47 @@
+name: Screenshots
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  shots:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project SACDRemote.xcodeproj -scheme SACDRemote -configuration Debug \
+            -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -3
+      - name: Capture iPhone and iPad
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/SACDRemote.app
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          mkdir -p shots
+          pick() { xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('$1')]
+          print(c[-1]['udid'] if c else '')"; }
+          for kind in iPhone iPad; do
+            UDID=$(pick $kind)
+            [ -n "$UDID" ] || { echo "no $kind simulator"; continue; }
+            xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            # 설정 화면이 자동으로 뜨지 않도록 임의의 IP 를 넣어 둔다 (연결은 실패해도 화면은 보인다)
+            xcrun simctl spawn "$UDID" defaults write "$BID" sacd30n.host 192.0.2.1
+            xcrun simctl launch "$UDID" "$BID"
+            sleep 8
+            xcrun simctl io "$UDID" screenshot "shots/$kind.png"
+            if [ "$kind" = iPad ]; then
+              xcrun simctl ui "$UDID" appearance dark || true
+            fi
+            xcrun simctl shutdown "$UDID"
+          done
+          ls -la shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/
