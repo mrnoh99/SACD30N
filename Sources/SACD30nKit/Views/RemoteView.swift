@@ -69,8 +69,9 @@ struct RemoteView: View {
     private var fittedRemote: some View {
         GeometryReader { geo in
             let margin: CGFloat = 20
+            // 높이는 화면의 70% 까지만 쓴다 (넣는 앱의 위아래 줄과 여유 공간 확보)
             let available = CGSize(width: max(geo.size.width - margin * 2, 1),
-                                   height: max(geo.size.height - margin * 2, 1))
+                                   height: max(geo.size.height * Self.wideHeightRatio, 1))
             let scale = wideNaturalSize == .zero ? 1 : min(
                 1.25,
                 available.width / wideNaturalSize.width,
@@ -96,6 +97,8 @@ struct RemoteView: View {
 
     /// 넓은 화면에서 리모컨을 그리는 기준 폭 (실제 표시는 화면에 맞게 확대·축소)
     private static let wideNaturalWidth: CGFloat = 880
+    /// 넓은 화면에서 리모컨이 차지할 최대 높이 비율
+    private static let wideHeightRatio: CGFloat = 0.7
 
     // MARK: - 리모컨 본체
 
