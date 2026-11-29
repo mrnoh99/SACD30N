@@ -311,18 +311,33 @@ struct RemoteView: View {
         }
     }
 
-    /// 실물 리모컨 아래쪽 글자 (개인용 앱이라 실물과 같게 둔다. App Store 배포 시에는 바꿀 것).
+    /// 실물 리모컨 아래쪽 글자 (개인용 앱이라 실물과 같게 둔다. App Store 배포 시에는 바꿀 것)와 제작자 표시.
     private var bottomLogo: some View {
-        Text("marantz")
-            .font(.system(size: 26, weight: .heavy, design: .serif))
-            .tracking(2)
-            .foregroundStyle(
-                LinearGradient(colors: [Color(red: 0.93, green: 0.80, blue: 0.58),
-                                        Color(red: 0.70, green: 0.55, blue: 0.34)],
-                               startPoint: .top, endPoint: .bottom)
-            )
-            .padding(.top, isWide ? 12 : 56)
-            .padding(.bottom, isWide ? 0 : 8)
+        VStack(spacing: 10) {
+            Text("marantz")
+                .font(.system(size: 26, weight: .heavy, design: .serif))
+                .tracking(2)
+                .foregroundStyle(
+                    LinearGradient(colors: [Color(red: 0.93, green: 0.80, blue: 0.58),
+                                            Color(red: 0.70, green: 0.55, blue: 0.34)],
+                                   startPoint: .top, endPoint: .bottom)
+                )
+            Text(Self.creditText)
+                .font(.system(size: 9))
+                .foregroundStyle(Color.white.opacity(0.35))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .padding(.top, isWide ? 12 : 56)
+        .padding(.bottom, isWide ? 0 : 8)
+    }
+
+    /// 예: "Developed by JaiSung NOH MD., 2026  ver.1.0  build 13"
+    private static var creditText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "Developed by JaiSung NOH MD., 2026  ver.\(version)  build \(build)"
     }
 
     private func numberKey(_ n: Int, _ letters: String) -> some View {
