@@ -36,7 +36,11 @@ jobs:
             sleep 8
             xcrun simctl io "$UDID" screenshot "shots/$kind.png"
             if [ "$kind" = iPad ]; then
-              xcrun simctl ui "$UDID" appearance dark || true
+              # 넣는 앱 안처럼 높이가 제한된 경우 (아이패드 가로 화면의 콘텐츠 영역 정도)
+              xcrun simctl terminate "$UDID" "$BID" || true
+              xcrun simctl launch "$UDID" "$BID" -fitTestHeight 640
+              sleep 8
+              xcrun simctl io "$UDID" screenshot "shots/iPad-fit640.png"
             fi
             xcrun simctl shutdown "$UDID"
           done

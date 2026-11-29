@@ -72,27 +72,30 @@ struct RemoteView: View {
             // 높이는 화면의 70% 까지만 쓴다 (넣는 앱의 위아래 줄과 여유 공간 확보)
             let available = CGSize(width: max(geo.size.width - margin * 2, 1),
                                    height: max(geo.size.height * Self.wideHeightRatio, 1))
-            let scale = wideNaturalSize == .zero ? 1 : min(
-                1.25,
-                available.width / wideNaturalSize.width,
-                available.height / wideNaturalSize.height
-            )
+            let scale = Self.fitScale(natural: wideNaturalSize, available: available)
             remoteBody
                 .frame(width: Self.wideNaturalWidth)
                 .fixedSize(horizontal: false, vertical: true)
-                .background(
-                    GeometryReader { inner in
-                        Color.clear.preference(key: NaturalSizeKey.self, value: inner.size)
-                    }
-                )
+                // 축소 전 크기를 잰다. (scaleEffect 는 레이아웃 크기를 바꾸지 않으므로 값이 되먹임되지 않는다)
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { size in
+                    if size != wideNaturalSize { wideNaturalSize = size }
+                }
                 .scaleEffect(scale)
                 .frame(width: geo.size.width, height: geo.size.height)
+                // 크기를 재기 전 첫 프레임에 원래 크기로 넘쳐 보이지 않게 한다.
+                .opacity(wideNaturalSize == .zero ? 0 : 1)
         }
+        .clipped()
         .padding(.top, wideInsets.top)
         .padding(.bottom, wideInsets.bottom)
-        .onPreferenceChange(NaturalSizeKey.self) { size in
-            if size != wideNaturalSize { wideNaturalSize = size }
-        }
+    }
+
+    /// 원래 크기를 주어진 공간에 맞추는 배율 (최대 1.25배)
+    static func fitScale(natural: CGSize, available: CGSize) -> CGFloat {
+        guard natural.width > 0, natural.height > 0 else { return 1 }
+        return min(1.25, available.width / natural.width, available.height / natural.height)
     }
 
     /// 넓은 화면에서 리모컨을 그리는 기준 폭 (실제 표시는 화면에 맞게 확대·축소)
@@ -576,11 +579,4 @@ private extension Text {
     RemoteView()
         .environment(HEOSClient())
         .environment(MarantzControl())
-}
-
-private struct NaturalSizeKey: PreferenceKey {
-    static var defaultValue: CGSize = .zero
-    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
-        value = nextValue()
-    }
 }
