@@ -65,6 +65,7 @@ struct RemoteView: View {
             transport
             ampPanel
             menuRow
+            cursorPad
             backSetupRow
             numberPad
         }
@@ -187,6 +188,13 @@ struct RemoteView: View {
             }
         }
         .padding(.horizontal, 22)
+    }
+
+    private var cursorPad: some View {
+        CursorPad(
+            isEnabled: dispatcher.isAvailable(.enter),
+            action: { key in press(key) }
+        )
     }
 
     private var backSetupRow: some View {
@@ -342,6 +350,53 @@ private struct StatusHeader: View {
     }
 }
 
+// MARK: - 원형 커서 패드
+
+private struct CursorPad: View {
+    let isEnabled: Bool
+    let action: (RemoteKey) -> Void
+
+    private let gold = Color(red: 0.80, green: 0.64, blue: 0.36)
+    private let diameter: CGFloat = 230
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(RadialGradient(colors: [Color(white: 0.10), Color(white: 0.03)],
+                                     center: .center, startRadius: 10, endRadius: diameter / 2))
+                .overlay(Circle().stroke(
+                    LinearGradient(colors: [gold, gold.opacity(0.4), gold],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 3))
+                .shadow(color: .black.opacity(0.6), radius: 6, y: 3)
+
+            direction(.cursorUp, glyph: Capsule().frame(width: 2, height: 16), offset: CGSize(width: 0, height: -82))
+            direction(.cursorDown, glyph: Capsule().frame(width: 2, height: 16), offset: CGSize(width: 0, height: 82))
+            direction(.cursorLeft, glyph: Capsule().frame(width: 16, height: 2), offset: CGSize(width: -82, height: 0))
+            direction(.cursorRight, glyph: Capsule().frame(width: 16, height: 2), offset: CGSize(width: 82, height: 0))
+
+            Button { action(.enter) } label: {
+                Text("ENTER").font(.system(size: 14, weight: .semibold))
+            }
+            .buttonStyle(RoundKeyStyle(size: 88, active: false))
+        }
+        .frame(width: diameter, height: diameter)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.5)
+    }
+
+    private func direction<G: View>(_ key: RemoteKey, glyph: G, offset: CGSize) -> some View {
+        Button { action(key) } label: {
+            glyph
+                .foregroundStyle(.white.opacity(0.8))
+                .frame(width: 64, height: 64)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressHighlightStyle())
+        .offset(offset)
+    }
+}
+
 // MARK: - 스타일
 
 private struct RoundKeyStyle: ButtonStyle {
@@ -376,6 +431,13 @@ private struct RoundKeyStyle: ButtonStyle {
                 .contentShape(Circle())
                 .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
         }
+    }
+}
+
+private struct PressHighlightStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(Circle().fill(Color.white.opacity(configuration.isPressed ? 0.12 : 0)))
     }
 }
 
