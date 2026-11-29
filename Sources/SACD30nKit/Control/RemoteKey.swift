@@ -12,7 +12,7 @@ enum RemoteKey: Hashable {
     case inputUp, inputDown, toneBalance, volumeUp, volumeDown, mute
     case ampInputCD, ampInputLine1, ampInputLine2, ampInputRecorder, ampInputPhono
     // 메뉴
-    case queueProgram, option, cursorUp, cursorDown, cursorLeft, cursorRight, enter, back, setup
+    case queueProgram, option, back, setup
     // 숫자 및 하단
     case digit(Int), plus10, clear, random, repeatMode, info, dimmer
 }
@@ -125,11 +125,6 @@ struct RemoteDispatcher {
 
         case .queueProgram: return ip.source == "CD" ? "RCRC52503600" : "RCRC52503610"
         case .option: return "RCRC52508220"
-        case .cursorUp: return "RCRC52508000"
-        case .cursorDown: return "RCRC52508100"
-        case .cursorLeft: return "RCRC52508500"
-        case .cursorRight: return "RCRC52508600"
-        case .enter: return "RCRC52508700"
         case .back: return "RCRC52508710"
         case .setup: return "RCRC52508200"
 
