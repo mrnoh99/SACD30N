@@ -5,7 +5,7 @@ import PackageDescription
 // 이 저장소의 SACDRemote 앱도 이 패키지를 그대로 사용한다.
 let package = Package(
     name: "SACD30nKit",
-    platforms: [.iOS(.v17)],
+    platforms: [.iOS(.v17), .macCatalyst(.v17)],
     products: [
         .library(name: "SACD30nKit", targets: ["SACD30nKit"]),
     ],
