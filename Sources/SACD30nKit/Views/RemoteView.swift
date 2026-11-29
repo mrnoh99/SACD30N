@@ -142,6 +142,12 @@ struct RemoteView: View {
     /// Model 30 은 네트워크 제어가 없어서 SACD 30n 리모컨 버스로 보낼 수 있는 키만 둔다.
     private var ampPanel: some View {
         VStack(spacing: 6) {
+            HStack(spacing: 28) {
+                textKey(.ampInputCD, "CD", size: 54)
+                textKey(.ampInputLine1, "LINE 1", size: 54)
+            }
+            Text("INPUT").panelCaption()
+                .padding(.bottom, 10)
             HStack {
                 iconKey(.volumeDown, "minus", size: 62, iconSize: 22)
                     .frame(maxWidth: .infinity)
