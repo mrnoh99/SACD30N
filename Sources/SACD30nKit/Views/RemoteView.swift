@@ -325,6 +325,12 @@ struct RemoteView: View {
                                             Color(red: 0.70, green: 0.55, blue: 0.34)],
                                    startPoint: .top, endPoint: .bottom)
                 )
+            // 실물 리모컨 모델명 (뒷면 표기)
+            Text("RC002PMND")
+                .font(.system(size: 10, weight: .medium))
+                .tracking(1)
+                .foregroundStyle(Color.white.opacity(0.45))
+                .padding(.top, -4)
             Text(Self.creditText)
                 .font(.system(size: 9))
                 .foregroundStyle(Color.white.opacity(0.35))
