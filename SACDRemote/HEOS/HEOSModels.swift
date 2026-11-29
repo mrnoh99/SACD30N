@@ -96,3 +96,22 @@ struct HEOSFavorite: Identifiable, Hashable {
 
     var id: Int { index }
 }
+
+struct HEOSQueueItem: Identifiable, Hashable {
+    let qid: Int
+    let song: String
+    let artist: String
+    let album: String
+    let imageURL: URL?
+
+    var id: Int { qid }
+
+    init?(_ dict: [String: Any]) {
+        guard let qid = heosInt(dict["qid"]) else { return nil }
+        self.qid = qid
+        song = dict["song"] as? String ?? ""
+        artist = dict["artist"] as? String ?? ""
+        album = dict["album"] as? String ?? ""
+        imageURL = (dict["image_url"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
+    }
+}

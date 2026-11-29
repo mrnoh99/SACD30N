@@ -1,7 +1,35 @@
 # SACD 리모컨 (Marantz SACD 30n용 iPhone 앱)
 
-무거운 HEOS 앱 대신 쓰는 **가벼운 리모컨 앱**입니다.
-SACD 30n에 내장된 **HEOS CLI**(TCP 1255번 포트)로 같은 Wi-Fi 네트워크에서 직접 제어합니다.
+무거운 HEOS 앱 대신 쓰는 **가벼운 리모컨 앱**입니다. 화면은 실물 리모컨과 같은 배치입니다.
+같은 Wi-Fi 네트워크에서 두 가지 연결을 함께 씁니다.
+
+| 연결 | 포트 | 용도 |
+|---|---|---|
+| Marantz IP 제어 | TCP 23 | 리모컨 키 전부 (리모컨 코드 에뮬레이션 `RCRC5…`, `PW`, `SI`, `MV`, `MU`, `SLP`, `BD`) |
+| HEOS CLI | TCP 1255 | 곡 정보·앨범아트, 즐겨찾기/대기열 목록. 23번 포트가 끊겼을 때 재생·입력 키 대체 |
+
+## 키와 명령
+
+| 키 | 명령 | 키 | 명령 |
+|---|---|---|---|
+| CD 전원 | `PWON` / `PWSTANDBY` | ⏏ | `BDOPEN/CLOSE` |
+| SLEEP | `RCRC52503801` | AMP 전원 | `RCRC516012` |
+| INTERNET RADIO | `RCRC52506351` | USB | `RCRC52506321` |
+| MUSIC SERVERS | `RCRC52506350` | OPTICAL | `SIOPTICAL1` |
+| COAXIAL | `SICOAXIAL` | USB-DAC | `SIPC` |
+| CD | `SICD` | Bluetooth | `SIBT` |
+| FAVORITES | `RCRC52511921` | ⏮ ⏯ ⏭ ⏹ | `RCRC52503300` `RCRC52505300` `RCRC52503200` `RCRC52505400` |
+| INPUT ∧ ∨ (AMP) | `RCRC51600013` / `RCRC51600014` | VOLUME + − (AMP) | `RCRC516016` / `RCRC516017` |
+| 음소거 (AMP) | `IRTX1613` | 볼륨/음소거 (SACD 30n 선택 시) | `MVUP` `MVDOWN` `MUON` `MUOFF` |
+| QUEUE / PROGRAM | `RCRC52503610` / CD일 때 `RCRC52503600` | OPTION | `RCRC52508220` |
+| 커서 ↑↓←→ / ENTER | `RCRC52508000` `8100` `8500` `8600` / `RCRC52508700` | BACK / SETUP | `RCRC52508710` / `RCRC52508200` |
+| 1–9, 0 | `RCRC52500100` … `RCRC52500900`, `RCRC52500000` | +10 / CLEAR | `RCRC52501000` / `RCRC52504900` |
+| RANDOM / REPEAT | `RCRC52502800` / `RCRC52502900` | INFO / DIMMER | `RCRC52501100` / `RCRC52507100` |
+| TONE/BALANCE | IP 명령 없음 (비활성) | | |
+
+명령 출처: Marantz ND8006 IP 제어 프로토콜 v1.1.0 (SACD 30n과 같은 세대 네트워크 플레이어).
+AMP 키는 SACD 30n과 Marantz 앰프가 **REMOTE CONTROL 단자**로 연결되어 있어야 동작합니다.
+설정에서 볼륨·음소거 키 대상을 **SACD 30n 가변 출력**으로 바꿀 수 있습니다.
 
 ## 기능
 - 재생 / 일시정지 / 정지 / 이전 / 다음
@@ -68,8 +96,9 @@ SACDRemote/
 ```
 
 ## 알려진 제한
-- **전원 끄기, 디스크 꺼내기, SACD/CD 레이어 전환** 명령은 HEOS CLI에 없습니다.
-- CD 디스크를 재생할 때 재생/다음 곡 버튼이 동작하는지는 펌웨어에 따라 다를 수 있습니다. 실기기에서 확인이 필요합니다.
+- 23번 포트 명령은 ND8006 문서 기준입니다. SACD 30n에서 일부 키가 반응하지 않으면 설정 화면의 "마지막 응답"과 함께 알려 주세요.
+- 23번 포트는 한 번에 하나의 제어기만 연결될 수 있습니다 (Home Assistant 등과 동시 사용 시 주의).
+- TONE/BALANCE는 대응하는 IP 명령이 없습니다.
 - 볼륨은 SACD 30n의 가변 출력(헤드폰 또는 가변 라인아웃) 설정에 따라 반영됩니다.
 - 즐겨찾기는 기기에 HEOS 계정이 로그인되어 있어야 보입니다.
 

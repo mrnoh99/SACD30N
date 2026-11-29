@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(HEOSClient.self) private var client
+    @Environment(MarantzControl.self) private var ip
+    @AppStorage(VolumeTarget.storageKey) private var volumeTarget = VolumeTarget.amp.rawValue
     @Environment(\.dismiss) private var dismiss
     @State private var hostText = ""
     @State private var scanner = NetworkScanner()
@@ -81,7 +83,40 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("상태") {
+                Section {
+                    Picker("볼륨·음소거 키", selection: $volumeTarget) {
+                        ForEach(VolumeTarget.allCases) { target in
+                            Text(target.label).tag(target.rawValue)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text("볼륨·음소거 키 대상")
+                } footer: {
+                    Text("실물 리모컨처럼 앰프를 제어하려면 SACD 30n과 Marantz 앰프가 REMOTE CONTROL 단자로 연결되어 있어야 합니다. 앰프 전원·입력 키도 같은 경로를 씁니다.")
+                }
+
+                Section {
+                    LabeledContent("상태", value: ip.status.label)
+                    if let power = ip.power {
+                        LabeledContent("전원", value: power ? "켜짐" : "대기")
+                    }
+                    if let source = ip.sourceLabel {
+                        LabeledContent("입력", value: source)
+                    }
+                    if let message = ip.lastMessage {
+                        LabeledContent("마지막 응답", value: message)
+                    }
+                    Button("다시 연결") { ip.connect(host: client.host, force: true) }
+                        .disabled(client.host.isEmpty)
+                } header: {
+                    Text("IP 제어 (포트 23) — 리모컨 키")
+                } footer: {
+                    Text("전원, 트레이, SLEEP, 커서, 숫자 키 등은 이 연결로 보냅니다. 기기는 이 연결을 한 번에 하나만 허용할 수 있으므로, Home Assistant 같은 다른 제어기가 23번 포트를 쓰고 있으면 연결이 끊길 수 있습니다. 기기 설정에서 네트워크 제어(Network Control)를 '항상 켜짐'으로 두면 대기 상태에서도 전원을 켤 수 있습니다.")
+                }
+
+                Section("HEOS (포트 1255) — 재생 정보") {
                     LabeledContent("연결", value: client.status.label)
                     if let player = client.currentPlayer {
                         LabeledContent("이름", value: player.name)
@@ -109,5 +144,6 @@ struct SettingsView: View {
         guard !host.isEmpty else { return }
         client.setHost(host)
         client.connect(force: true)
+        ip.connect(host: host, force: true)
     }
 }

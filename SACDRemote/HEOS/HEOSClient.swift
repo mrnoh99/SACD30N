@@ -341,6 +341,27 @@ final class HEOSClient {
         run("browse/play_preset", [("preset", String(favorite.index))])
     }
 
+    // MARK: - 재생 대기열
+
+    private(set) var queue: [HEOSQueueItem] = []
+    private(set) var isLoadingQueue = false
+
+    func loadQueue() async {
+        guard let pid = selectedPid else { return }
+        isLoadingQueue = true
+        defer { isLoadingQueue = false }
+        do {
+            let r = try await connection.send("player/get_queue", [("pid", String(pid)), ("range", "0,199")], timeout: 10)
+            queue = r.payloadArray.compactMap(HEOSQueueItem.init)
+        } catch {
+            lastError = "대기열을 불러오지 못했습니다.\n\(error.localizedDescription)"
+        }
+    }
+
+    func playQueueItem(_ item: HEOSQueueItem) {
+        run("player/play_queue", [("qid", String(item.qid))])
+    }
+
     // MARK: - 공통
 
     private func run(_ command: String, _ extra: [(String, String)] = []) {
