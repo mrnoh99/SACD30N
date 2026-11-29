@@ -94,7 +94,7 @@ struct SettingsView: View {
                 } header: {
                     Text("볼륨·음소거 키 대상")
                 } footer: {
-                    Text("Marantz MODEL 30은 네트워크 제어가 없어서, SACD 30n의 REMOTE CONTROL 단자(리모컨 버스)를 거쳐 볼륨·음소거와 입력(CD, LINE 1)만 보냅니다.")
+                    Text("Marantz MODEL 30은 네트워크 제어가 없어서, SACD 30n의 REMOTE CONTROL 단자(리모컨 버스)를 거쳐 볼륨·음소거와 입력(CD, LINE 1, LINE 2, RECORDER, PHONO)만 보냅니다.")
                 }
 
                 Section {

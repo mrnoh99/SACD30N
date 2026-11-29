@@ -9,7 +9,8 @@ enum RemoteKey: Hashable {
     // 재생
     case previous, playPause, next, stop
     // AMP 블록 (Model 30 은 SACD 30n 리모컨 버스로만 제어된다)
-    case volumeUp, volumeDown, mute, ampInputCD, ampInputLine1
+    case volumeUp, volumeDown, mute
+    case ampInputCD, ampInputLine1, ampInputLine2, ampInputRecorder, ampInputPhono
     // 메뉴
     case queueProgram, option, back, setup
     // 숫자 및 하단
@@ -85,9 +86,12 @@ struct RemoteDispatcher {
         case .next: return "RCRC52503200"
         case .stop: return "RCRC52505400"
 
-        // MODEL 30 입력 직접 선택 (IRTX, ND8006 protocol 의 AMP:CD / AMP:LINE 1)
+        // MODEL 30 입력 직접 선택 (IRTX, ND8006 protocol 의 AMP 입력 코드)
         case .ampInputCD: return "IRTX20063"
         case .ampInputLine1: return "IRTX17063"
+        case .ampInputLine2: return "IRTX1600010"
+        case .ampInputRecorder: return "IRTX26063"
+        case .ampInputPhono: return "IRTX21063"
         // AMP 키는 음소거(IRTX1613)가 동작하는 것과 같은 IRTX 경로로 보낸다.
         case .volumeUp: return volumeTarget == .amp ? "IRTX1616" : "MVUP"
         case .volumeDown: return volumeTarget == .amp ? "IRTX1617" : "MVDOWN"

@@ -142,9 +142,11 @@ struct RemoteView: View {
     /// Model 30 은 네트워크 제어가 없어서 SACD 30n 리모컨 버스로 보낼 수 있는 키만 둔다.
     private var ampPanel: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 28) {
-                textKey(.ampInputCD, "CD", size: 54)
-                textKey(.ampInputLine1, "LINE 1", size: 54)
+            HStack(spacing: 0) {
+                ForEach(ampInputs, id: \.title) { input in
+                    textKey(input.key, input.title, size: 50)
+                        .frame(maxWidth: .infinity)
+                }
             }
             Text("INPUT").panelCaption()
                 .padding(.bottom, 10)
@@ -162,6 +164,11 @@ struct RemoteView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
         .background(PanelOutline(title: volumeTarget == .amp ? "AMP" : "SACD 30n"))
+    }
+
+    private var ampInputs: [(key: RemoteKey, title: String)] {
+        [(.ampInputCD, "CD"), (.ampInputLine1, "LINE 1"), (.ampInputLine2, "LINE 2"),
+         (.ampInputRecorder, "REC"), (.ampInputPhono, "PHONO")]
     }
 
     private var isMuted: Bool {
