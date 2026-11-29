@@ -37,7 +37,7 @@ struct RemoteView: View {
         }
         .scrollIndicators(.hidden)
         .background(Color(white: 0.05).ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .environment(\.colorScheme, .dark)
         .sheet(item: $sheet) { item in
             switch item {
             case .settings: SettingsView()

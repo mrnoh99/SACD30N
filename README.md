@@ -79,10 +79,50 @@ heos://player/get_now_playing_media?pid=<위에서 받은 pid>
 heos://browse/browse?sid=1027
 ```
 
+## 다른 앱에 넣기 (SACD30nKit)
+
+리모컨 전체가 Swift 패키지 **`SACD30nKit`**로 분리되어 있어서, FWPlayerRemote나 PhoneToPad 같은 앱에 화면 하나로 넣을 수 있습니다.
+요구 사항은 iOS 17 이상이고, 외부 의존성은 없습니다.
+
+1. Xcode → **File → Add Package Dependencies…** 에서 `https://github.com/mrnoh99/SACD30N`을 입력하고 **SACD30nKit**을 추가합니다.
+   - XcodeGen(`project.yml`)을 쓰는 경우:
+     ```yaml
+     packages:
+       SACD30nKit:
+         url: https://github.com/mrnoh99/SACD30N
+         branch: main
+     targets:
+       FWPlayerRemote:
+         dependencies:
+           - package: SACD30nKit
+     ```
+2. 원하는 위치에 화면을 넣습니다.
+   ```swift
+   import SACD30nKit
+
+   TabView {
+       // 기존 화면들 …
+       SACD30nRemoteView()
+           .tabItem { Label("SACD 30n", systemImage: "opticaldisc") }
+   }
+   ```
+3. 넣는 앱의 Info.plist에 `NSLocalNetworkUsageDescription`(로컬 네트워크 권한 문구)이 있어야 합니다.
+   - 앨범아트가 `http://` 주소로 오는 서비스가 있으므로, 앨범아트가 안 보이면 `NSAppTransportSecurity`에 `NSAllowsArbitraryLoads`를 추가하세요.
+
+- 연결을 앱 전체 수명과 맞추고 싶으면 `SACD30nController`를 직접 만들어 `SACD30nRemoteView(controller:)`에 넘기면 됩니다.
+- 저장 값은 `sacd30n.` 접두어를 쓰므로 넣는 앱의 설정과 겹치지 않습니다.
+
 ## 구조
 ```
+Package.swift                  SACD30nKit 패키지 정의
 SACDRemote/
-├── SACDRemoteApp.swift        앱 진입점 (활성화 시 연결, 백그라운드 시 해제)
+├── SACDRemoteApp.swift        앱 진입점 (SACD30nRemoteView 하나만 표시)
+└── Assets.xcassets            앱 아이콘
+Sources/SACD30nKit/
+├── SACD30nRemote.swift        공개 API: SACD30nRemoteView, SACD30nController
+├── Control/
+│   ├── MarantzControl.swift   IP 제어(TCP 23) 연결, 전원·입력·볼륨 상태
+│   └── RemoteKey.swift        리모컨 키 → 명령 매핑
 ├── HEOS/
 │   ├── HEOSProtocol.swift     명령 문자열 생성 / 응답 JSON 파싱
 │   ├── HEOSConnection.swift   NWConnection TCP 1255, 요청-응답 매칭, 이벤트 분리
@@ -90,9 +130,10 @@ SACDRemote/
 │   ├── HEOSModels.swift       플레이어, 재생 정보, 입력, 즐겨찾기 모델
 │   └── NetworkScanner.swift   서브넷 검색 (SSDP 대신 TCP 1255 탐색)
 └── Views/
-    ├── RemoteView.swift       메인 리모컨 화면
-    ├── SettingsView.swift     IP 설정, 검색, 기기 선택
-    └── FavoritesView.swift    HEOS 즐겨찾기
+    ├── RemoteView.swift       실물 리모컨 배치의 메인 화면
+    ├── SettingsView.swift     IP 설정, 검색, 볼륨 대상, 연결 상태
+    ├── FavoritesView.swift    HEOS 즐겨찾기
+    └── QueueView.swift        HEOS 대기열
 ```
 
 ## 알려진 제한

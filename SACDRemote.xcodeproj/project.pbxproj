@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		5AC0D30E0000000000000010 /* SACD30nKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5AC0D30E0000000000000011 /* SACD30nKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		5AC0D30E0000000000000001 /* SACDRemote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SACDRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +27,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5AC0D30E0000000000000010 /* SACD30nKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -65,6 +70,7 @@
 			);
 			name = SACDRemote;
 			packageProductDependencies = (
+				5AC0D30E0000000000000011 /* SACD30nKit */,
 			);
 			productName = SACDRemote;
 			productReference = 5AC0D30E0000000000000001 /* SACDRemote.app */;
@@ -95,6 +101,9 @@
 			);
 			mainGroup = 5AC0D30E0000000000000004;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5AC0D30E0000000000000012 /* XCLocalSwiftPackageReference "." */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5AC0D30E0000000000000005 /* Products */;
 			projectDirPath = "";
@@ -272,6 +281,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5AC0D30E0000000000000012 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5AC0D30E0000000000000011 /* SACD30nKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SACD30nKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 5AC0D30E0000000000000009 /* Project object */;
 }

@@ -23,7 +23,7 @@ enum VolumeTarget: String, CaseIterable, Identifiable {
     /// SACD 30n 자체의 가변 출력(헤드폰 / 가변 라인아웃)
     case player
 
-    static let storageKey = "remote.volumeTarget"
+    static let storageKey = "sacd30n.volumeTarget"
 
     var id: String { rawValue }
 

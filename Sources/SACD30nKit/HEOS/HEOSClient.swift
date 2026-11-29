@@ -24,8 +24,10 @@ final class HEOSClient {
     }
 
     private enum Keys {
-        static let host = "heos.host"
-        static let pid = "heos.pid"
+        // 다른 앱에 넣어도 키가 겹치지 않도록 접두어를 붙인다.
+        static let host = "sacd30n.host"
+        static let pid = "sacd30n.pid"
+        static let legacyHost = "heos.host"
     }
 
     // MARK: - 상태
@@ -63,7 +65,9 @@ final class HEOSClient {
     private var volumeTask: Task<Void, Never>?
 
     init() {
-        host = UserDefaults.standard.string(forKey: Keys.host) ?? ""
+        host = UserDefaults.standard.string(forKey: Keys.host)
+            ?? UserDefaults.standard.string(forKey: Keys.legacyHost)
+            ?? ""
         if UserDefaults.standard.object(forKey: Keys.pid) != nil {
             selectedPid = UserDefaults.standard.integer(forKey: Keys.pid)
         }
