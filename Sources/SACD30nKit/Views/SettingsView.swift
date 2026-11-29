@@ -94,7 +94,7 @@ struct SettingsView: View {
                 } header: {
                     Text("볼륨·음소거 키 대상")
                 } footer: {
-                    Text("실물 리모컨처럼 앰프를 제어하려면 SACD 30n과 Marantz 앰프가 REMOTE CONTROL 단자로 연결되어 있어야 합니다. 앰프 전원·입력 키도 같은 경로를 씁니다.")
+                    Text("Marantz MODEL 30은 네트워크 제어가 없어서, SACD 30n의 REMOTE CONTROL 단자(리모컨 버스)를 거쳐 볼륨·음소거만 보냅니다.")
                 }
 
                 Section {

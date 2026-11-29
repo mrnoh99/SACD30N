@@ -21,8 +21,7 @@ struct RemoteView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                DisplayPanel(
-                    volumeTarget: volumeTarget,
+                StatusHeader(
                     onSettings: { sheet = .settings },
                     onFavorites: { sheet = .favorites },
                     onQueue: { sheet = .queue }
@@ -67,7 +66,6 @@ struct RemoteView: View {
             transport
             ampPanel
             menuRow
-            cursorPad
             backSetupRow
             numberPad
         }
@@ -141,24 +139,19 @@ struct RemoteView: View {
         }
     }
 
+    /// Model 30 은 네트워크 제어가 없어서 SACD 30n 리모컨 버스로 보낼 수 있는 키만 둔다.
     private var ampPanel: some View {
-        Grid(horizontalSpacing: 0, verticalSpacing: 6) {
-            GridRow {
-                iconKey(.inputUp, "chevron.up", size: 66, iconSize: 22)
-                captioned("TONE/BALANCE") { roundKeyPlaceholder(size: 50) }
-                iconKey(.volumeUp, "plus", size: 66, iconSize: 24)
-            }
-            GridRow {
-                Text("INPUT").panelCaption()
-                Color.clear.frame(height: 1)
-                Text("VOLUME").panelCaption()
-            }
-            GridRow {
-                iconKey(.inputDown, "chevron.down", size: 66, iconSize: 22)
-                iconKey(.mute, isMuted ? "speaker.slash.fill" : "speaker.slash", size: 50, iconSize: 16,
+        VStack(spacing: 6) {
+            HStack {
+                iconKey(.volumeDown, "minus", size: 62, iconSize: 22)
+                    .frame(maxWidth: .infinity)
+                iconKey(.mute, isMuted ? "speaker.slash.fill" : "speaker.slash", size: 54, iconSize: 17,
                         active: isMuted)
-                iconKey(.volumeDown, "minus", size: 66, iconSize: 24)
+                    .frame(maxWidth: .infinity)
+                iconKey(.volumeUp, "plus", size: 62, iconSize: 22)
+                    .frame(maxWidth: .infinity)
             }
+            Text("VOLUME").panelCaption()
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
@@ -183,13 +176,6 @@ struct RemoteView: View {
             }
         }
         .padding(.horizontal, 22)
-    }
-
-    private var cursorPad: some View {
-        CursorPad(
-            isEnabled: dispatcher.isAvailable(.enter),
-            action: { key in press(key) }
-        )
     }
 
     private var backSetupRow: some View {
@@ -280,12 +266,6 @@ struct RemoteView: View {
         self.key(key, size: size) { Color.clear }
     }
 
-    private func roundKeyPlaceholder(size: CGFloat) -> some View {
-        Button {} label: { Color.clear }
-            .buttonStyle(RoundKeyStyle(size: size, active: false))
-            .disabled(true)
-    }
-
     private func captioned<Content: View>(_ caption: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 5) {
             Text(caption).keyCaption()
@@ -294,194 +274,55 @@ struct RemoteView: View {
     }
 }
 
-// MARK: - 표시창
+// MARK: - 연결 상태 (맨 위 작은 글씨)
 
-private struct DisplayPanel: View {
+private struct StatusHeader: View {
     @Environment(HEOSClient.self) private var heos
     @Environment(MarantzControl.self) private var ip
-    let volumeTarget: VolumeTarget
     let onSettings: () -> Void
     let onFavorites: () -> Void
     let onQueue: () -> Void
 
-    private let amber = Color(red: 1.0, green: 0.74, blue: 0.32)
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                Text(heos.currentPlayer?.name ?? "SACD 30n")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .lineLimit(1)
-                Spacer()
-                indicator("HEOS", on: heos.isConnected)
-                indicator("IP", on: ip.isConnected)
-                Button(action: onSettings) {
-                    Image(systemName: "gearshape.fill")
-                }
+        HStack(spacing: 8) {
+            Circle()
+                .fill(dotColor)
+                .frame(width: 7, height: 7)
+            Text(statusText)
+                .font(.caption)
                 .foregroundStyle(.white.opacity(0.7))
-            }
-
-            HStack(spacing: 12) {
-                artwork
-                    .frame(width: 64, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(sourceText)
-                        .font(.system(.caption, design: .monospaced).weight(.bold))
-                        .foregroundStyle(amber)
-                    Text(title)
-                        .font(.system(.subheadline, design: .monospaced).weight(.semibold))
-                        .foregroundStyle(amber)
-                        .lineLimit(1)
-                    Text(subtitle)
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(amber.opacity(0.7))
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-            }
-
-            HStack(spacing: 12) {
-                statusText
-                    .font(.system(.caption2, design: .monospaced).weight(.semibold))
-                    .foregroundStyle(amber.opacity(0.85))
-                Spacer()
-                Button(action: onFavorites) { Image(systemName: "star.fill") }
-                    .disabled(!heos.isConnected)
-                Button(action: onQueue) { Image(systemName: "list.bullet") }
-                    .disabled(!heos.isConnected)
-            }
-            .foregroundStyle(.white.opacity(0.75))
+                .lineLimit(1)
+            Spacer()
+            Button(action: onFavorites) { Image(systemName: "star") }
+                .disabled(!heos.isConnected)
+            Button(action: onQueue) { Image(systemName: "list.bullet") }
+                .disabled(!heos.isConnected)
+            Button(action: onSettings) { Image(systemName: "gearshape") }
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.black)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                )
-        )
+        .font(.footnote)
+        .foregroundStyle(.white.opacity(0.7))
+        .padding(.horizontal, 6)
+        .padding(.top, 4)
     }
 
-    private var sourceText: String {
-        if ip.power == false { return "STANDBY" }
-        return ip.sourceLabel ?? "—"
-    }
+    private var name: String { heos.currentPlayer?.name ?? "SACD 30n" }
 
-    private var title: String {
-        guard let media = heos.nowPlaying else { return ip.power == false ? "" : " " }
-        if !media.song.isEmpty { return media.song }
-        return media.station
-    }
-
-    private var subtitle: String {
-        guard let media = heos.nowPlaying else { return " " }
-        return [media.artist, media.album].filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    private var statusText: Text {
-        var parts: [String] = []
-        if volumeTarget == .player {
-            if let v = ip.volume {
-                parts.append(String(format: v.truncatingRemainder(dividingBy: 1) == 0 ? "VOL %.0f" : "VOL %.1f", v))
-            } else if heos.isConnected {
-                parts.append("VOL \(Int(heos.volume))")
-            }
-            if ip.muted == true || (ip.muted == nil && heos.isMuted) { parts.append("MUTE") }
+    private var statusText: String {
+        if ip.isConnected || heos.isConnected {
+            var text = "\(name) 연결됨"
+            if ip.power == false { text += " · 대기" }
+            if let source = ip.sourceLabel, ip.power != false { text += " · \(source)" }
+            return text
         }
-        if let s = ip.sleepMinutes, s > 0 { parts.append("SLEEP \(s)") }
-        switch heos.playState {
-        case .play: parts.append("▶︎")
-        case .pause: parts.append("❚❚")
-        case .stop: parts.append("■")
-        case .unknown: break
-        }
-        return Text(parts.joined(separator: "  "))
+        if ip.status == .connecting || heos.status == .connecting { return "\(name) 연결 중…" }
+        if heos.status == .notConfigured { return "설정에서 기기 IP를 입력하세요" }
+        return "\(name) 연결 안 됨"
     }
 
-    @ViewBuilder
-    private var artwork: some View {
-        if let url = heos.nowPlaying?.imageURL {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFill()
-                } else {
-                    artPlaceholder
-                }
-            }
-        } else {
-            artPlaceholder
-        }
-    }
-
-    private var artPlaceholder: some View {
-        ZStack {
-            Color(white: 0.12)
-            Image(systemName: "opticaldisc")
-                .font(.system(size: 28, weight: .thin))
-                .foregroundStyle(amber.opacity(0.6))
-        }
-    }
-
-    private func indicator(_ title: String, on: Bool) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(on ? Color.green : Color.red.opacity(0.8))
-                .frame(width: 6, height: 6)
-            Text(title)
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.6))
-        }
-    }
-}
-
-// MARK: - 원형 커서 패드
-
-private struct CursorPad: View {
-    let isEnabled: Bool
-    let action: (RemoteKey) -> Void
-
-    private let gold = Color(red: 0.80, green: 0.64, blue: 0.36)
-    private let diameter: CGFloat = 230
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(RadialGradient(colors: [Color(white: 0.10), Color(white: 0.03)],
-                                     center: .center, startRadius: 10, endRadius: diameter / 2))
-                .overlay(Circle().stroke(
-                    LinearGradient(colors: [gold, gold.opacity(0.4), gold],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 3))
-                .shadow(color: .black.opacity(0.6), radius: 6, y: 3)
-
-            direction(.cursorUp, glyph: Capsule().frame(width: 2, height: 16), offset: CGSize(width: 0, height: -82))
-            direction(.cursorDown, glyph: Capsule().frame(width: 2, height: 16), offset: CGSize(width: 0, height: 82))
-            direction(.cursorLeft, glyph: Capsule().frame(width: 16, height: 2), offset: CGSize(width: -82, height: 0))
-            direction(.cursorRight, glyph: Capsule().frame(width: 16, height: 2), offset: CGSize(width: 82, height: 0))
-
-            Button { action(.enter) } label: {
-                Text("ENTER").font(.system(size: 14, weight: .semibold))
-            }
-            .buttonStyle(RoundKeyStyle(size: 88, active: false))
-        }
-        .frame(width: diameter, height: diameter)
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.5)
-    }
-
-    private func direction<G: View>(_ key: RemoteKey, glyph: G, offset: CGSize) -> some View {
-        Button { action(key) } label: {
-            glyph
-                .foregroundStyle(.white.opacity(0.8))
-                .frame(width: 64, height: 64)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressHighlightStyle())
-        .offset(offset)
+    private var dotColor: Color {
+        if ip.isConnected || heos.isConnected { return .green }
+        if ip.status == .connecting || heos.status == .connecting { return .orange }
+        return .red
     }
 }
 
@@ -519,13 +360,6 @@ private struct RoundKeyStyle: ButtonStyle {
                 .contentShape(Circle())
                 .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
         }
-    }
-}
-
-private struct PressHighlightStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(Circle().fill(Color.white.opacity(configuration.isPressed ? 0.12 : 0)))
     }
 }
 

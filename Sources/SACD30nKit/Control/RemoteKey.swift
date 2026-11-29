@@ -8,10 +8,10 @@ enum RemoteKey: Hashable {
     case internetRadio, usb, musicServers, optical, coaxial, usbDac, cd, bluetooth, favorites
     // 재생
     case previous, playPause, next, stop
-    // AMP 블록
-    case inputUp, inputDown, toneBalance, volumeUp, volumeDown, mute
+    // AMP 블록 (Model 30 은 SACD 30n 리모컨 버스로만 제어된다)
+    case volumeUp, volumeDown, mute
     // 메뉴
-    case queueProgram, option, cursorUp, cursorDown, cursorLeft, cursorRight, enter, back, setup
+    case queueProgram, option, back, setup
     // 숫자 및 하단
     case digit(Int), plus10, clear, random, repeatMode, info, dimmer
 }
@@ -47,13 +47,12 @@ struct RemoteDispatcher {
             ip.send(command)
         } else if let action = heosFallback(for: key) {
             action()
-        } else if key != .toneBalance {
+        } else {
             heos.lastError = "이 키는 IP 제어(23번 포트) 연결이 필요합니다.\n설정에서 IP 제어 상태를 확인하세요."
         }
     }
 
     func isAvailable(_ key: RemoteKey) -> Bool {
-        if key == .toneBalance { return false }
         if ip.isConnected { return ipCommand(for: key) != nil }
         return heosFallback(for: key) != nil
     }
@@ -86,22 +85,15 @@ struct RemoteDispatcher {
         case .next: return "RCRC52503200"
         case .stop: return "RCRC52505400"
 
-        case .inputUp: return "RCRC51600013"
-        case .inputDown: return "RCRC51600014"
-        case .toneBalance: return nil
-        case .volumeUp: return volumeTarget == .amp ? "RCRC516016" : "MVUP"
-        case .volumeDown: return volumeTarget == .amp ? "RCRC516017" : "MVDOWN"
+        // AMP 키는 음소거(IRTX1613)가 동작하는 것과 같은 IRTX 경로로 보낸다.
+        case .volumeUp: return volumeTarget == .amp ? "IRTX1616" : "MVUP"
+        case .volumeDown: return volumeTarget == .amp ? "IRTX1617" : "MVDOWN"
         case .mute:
             if volumeTarget == .amp { return "IRTX1613" }
             return ip.muted == true ? "MUOFF" : "MUON"
 
         case .queueProgram: return ip.source == "CD" ? "RCRC52503600" : "RCRC52503610"
         case .option: return "RCRC52508220"
-        case .cursorUp: return "RCRC52508000"
-        case .cursorDown: return "RCRC52508100"
-        case .cursorLeft: return "RCRC52508500"
-        case .cursorRight: return "RCRC52508600"
-        case .enter: return "RCRC52508700"
         case .back: return "RCRC52508710"
         case .setup: return "RCRC52508200"
 
