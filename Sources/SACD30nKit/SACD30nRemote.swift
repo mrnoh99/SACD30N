@@ -54,14 +54,20 @@ public struct SACD30nRemoteView: View {
     /// (`State(initialValue:)` 로 만들면 부모 화면이 다시 그려질 때마다 새 객체가 생겼다 버려진다)
     @State private var owned: SACD30nController?
     @Environment(\.scenePhase) private var scenePhase
+    private let wideInsets: EdgeInsets
 
-    public init(controller: SACD30nController? = nil) {
+    /// - Parameters:
+    ///   - controller: 연결을 앱 수명에 맞추고 싶을 때 넘긴다. 없으면 화면이 만든다.
+    ///   - wideInsets: 아이패드처럼 넓은 화면에서 리모컨 위아래로 비워 둘 공간.
+    ///     넣는 앱의 제목 줄·탭 줄이 리모컨과 겹치지 않도록 지정한다. (아이폰 화면에는 영향 없음)
+    public init(controller: SACD30nController? = nil, wideInsets: EdgeInsets = EdgeInsets()) {
         external = controller
+        self.wideInsets = wideInsets
     }
 
     public var body: some View {
         if let controller = external ?? owned {
-            RemoteView()
+            RemoteView(wideInsets: wideInsets)
                 .environment(controller.heos)
                 .environment(controller.ip)
                 .task { controller.connect() }

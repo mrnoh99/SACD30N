@@ -3,6 +3,8 @@ import UIKit
 
 /// 실물 리모컨과 같은 배치의 메인 화면.
 struct RemoteView: View {
+    /// 넓은 화면(아이패드)에서 위아래로 비워 둘 공간. 넣는 앱의 제목 줄·탭 줄 몫.
+    var wideInsets = EdgeInsets()
     @Environment(HEOSClient.self) private var heos
     @Environment(MarantzControl.self) private var ip
     @AppStorage(VolumeTarget.storageKey) private var volumeTargetRaw = VolumeTarget.amp.rawValue
@@ -85,6 +87,8 @@ struct RemoteView: View {
                 .scaleEffect(scale)
                 .frame(width: geo.size.width, height: geo.size.height)
         }
+        .padding(.top, wideInsets.top)
+        .padding(.bottom, wideInsets.bottom)
         .onPreferenceChange(NaturalSizeKey.self) { size in
             if size != wideNaturalSize { wideNaturalSize = size }
         }

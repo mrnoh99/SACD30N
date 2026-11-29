@@ -119,6 +119,10 @@ heos://browse/browse?sid=1027
 3. 넣는 앱의 Info.plist에 `NSLocalNetworkUsageDescription`(로컬 네트워크 권한 문구)이 있어야 합니다.
    - 앨범아트가 `http://` 주소로 오는 서비스가 있으므로, 앨범아트가 안 보이면 `NSAppTransportSecurity`에 `NSAllowsArbitraryLoads`를 추가하세요.
 
+- 아이패드에서 넣는 앱의 위쪽 제목 줄이나 아래쪽 탭 줄과 겹치지 않게 하려면 위아래 여백을 지정합니다.
+  ```swift
+  SACD30nRemoteView(wideInsets: EdgeInsets(top: 56, leading: 0, bottom: 64, trailing: 0))
+  ```
 - 연결을 앱 전체 수명과 맞추고 싶으면 `SACD30nController`를 직접 만들어 `SACD30nRemoteView(controller:)`에 넘기면 됩니다.
 - 저장 값은 `sacd30n.` 접두어를 쓰므로 넣는 앱의 설정과 겹치지 않습니다.
 
