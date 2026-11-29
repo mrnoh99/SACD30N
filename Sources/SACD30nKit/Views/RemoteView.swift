@@ -241,11 +241,11 @@ struct RemoteView: View {
         }
     }
 
-    /// 실물 리모컨 아래쪽 로고 자리. 상표 대신 기기 이름을 금색 글자로 넣는다.
+    /// 실물 리모컨 아래쪽 글자 (개인용 앱이라 실물과 같게 둔다. App Store 배포 시에는 바꿀 것).
     private var bottomLogo: some View {
-        Text("SACD 30n")
-            .font(.system(size: 20, weight: .bold, design: .serif))
-            .tracking(3)
+        Text("marantz")
+            .font(.system(size: 26, weight: .heavy, design: .serif))
+            .tracking(2)
             .foregroundStyle(
                 LinearGradient(colors: [Color(red: 0.93, green: 0.80, blue: 0.58),
                                         Color(red: 0.70, green: 0.55, blue: 0.34)],
