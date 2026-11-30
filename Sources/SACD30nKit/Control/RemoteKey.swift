@@ -10,7 +10,6 @@ enum RemoteKey: Hashable {
     case previous, playPause, next, stop
     // AMP 블록 (Model 30 은 SACD 30n 리모컨 버스로만 제어된다)
     case inputUp, inputDown, toneBalance, volumeUp, volumeDown, mute
-    case ampInputCD, ampInputLine1, ampInputLine2, ampInputRecorder, ampInputPhono
     // 메뉴
     case queueProgram, option, cursorUp, cursorDown, cursorLeft, cursorRight, enter, back, setup
     // 숫자 및 하단
@@ -36,14 +35,61 @@ enum VolumeTarget: String, CaseIterable, Identifiable {
     }
 }
 
+/// 재생 키(⏮ ⏯ ⏭ ⏹, 트레이, CD 전원, RANDOM, REPEAT)가 조종할 기기.
+enum PlaybackTarget: String, CaseIterable, Identifiable {
+    case sacd30n
+    /// SACD 30n → MODEL 30 → SA-15S1 리모컨 버스 (SA-15S1 뒷면 스위치 EXT)
+    case sa15s1
+    /// WiiM Mini HTTP API
+    case wiim
+
+    static let storageKey = "sacd30n.playbackTarget"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .sacd30n: return "SACD 30n"
+        case .sa15s1: return "SA-15S1"
+        case .wiim: return "WiiM Mini"
+        }
+    }
+
+    /// 재생 대상이 바뀌는 키
+    static func routes(_ key: RemoteKey) -> Bool {
+        switch key {
+        case .previous, .playPause, .next, .stop, .eject, .cdPower, .random, .repeatMode: return true
+        default: return false
+        }
+    }
+}
+
 /// 키 입력을 IP 제어 명령(포트 23)으로 바꾸고, IP 제어가 안 될 때는 가능한 키만 HEOS 로 대신 보낸다.
 @MainActor
 struct RemoteDispatcher {
     let heos: HEOSClient
     let ip: MarantzControl
     let volumeTarget: VolumeTarget
+    let wiim: WiiMClient
+    let target: PlaybackTarget
 
     func press(_ key: RemoteKey) {
+        if target == .wiim, PlaybackTarget.routes(key) {
+            guard let command = wiimCommand(for: key) else { return }
+            let heos = heos
+            let wiim = wiim
+            Task { if let error = await wiim.send(command) { heos.lastError = error } }
+            return
+        }
+        if target == .sa15s1, PlaybackTarget.routes(key) {
+            guard ip.isConnected, let command = sa15Command(for: key) else {
+                heos.lastError = "SA-15S1 은 SACD 30n IP 제어(23번 포트) 연결이 필요합니다."
+                return
+            }
+            updateSA15State(after: key)
+            ip.send(command)
+            return
+        }
         if ip.isConnected, let index = ampInputIndex(for: key) {
             ip.setAmpInput(index)
             ip.send(MarantzControl.ampInputs[index].code)
@@ -59,6 +105,8 @@ struct RemoteDispatcher {
     }
 
     func isAvailable(_ key: RemoteKey) -> Bool {
+        if target == .wiim, PlaybackTarget.routes(key) { return wiim.isConfigured && wiimCommand(for: key) != nil }
+        if target == .sa15s1, PlaybackTarget.routes(key) { return ip.isConnected && sa15Command(for: key) != nil }
         if ip.isConnected { return ipCommand(for: key) != nil }
         return heosFallback(for: key) != nil
     }
@@ -69,11 +117,47 @@ struct RemoteDispatcher {
         switch key {
         case .inputUp: return (ip.ampInputIndex + 1) % count
         case .inputDown: return (ip.ampInputIndex + count - 1) % count
-        case .ampInputCD: return 0
-        case .ampInputLine1: return 1
-        case .ampInputLine2: return 2
-        case .ampInputRecorder: return 3
-        case .ampInputPhono: return 4
+        default: return nil
+        }
+    }
+
+    /// SA-15S1: ND8006 protocol 의 "CD:" IRTX 코드 (RC-5 시스템 20). SACD 30n 은 자기가 내보낸 코드에 반응하지 않는다.
+    private func sa15Command(for key: RemoteKey) -> String? {
+        switch key {
+        case .cdPower: return ip.sa15Power ? "IRTX2001202" : "IRTX2001201"
+        case .eject: return "IRTX20045"
+        case .previous: return "IRTX20033"
+        case .next: return "IRTX20032"
+        case .playPause: return ip.sa15Playing ? "IRTX20048" : "IRTX20053"
+        case .stop: return "IRTX20054"
+        case .repeatMode: return "IRTX20029"
+        case .random: return "IRTX20028"
+        default: return nil
+        }
+    }
+
+    private func updateSA15State(after key: RemoteKey) {
+        switch key {
+        case .cdPower:
+            ip.sa15Power.toggle()
+            if !ip.sa15Power { ip.sa15Playing = false }
+        case .playPause:
+            ip.sa15Playing.toggle()
+            ip.sa15Power = true
+        case .stop, .eject:
+            ip.sa15Playing = false
+        default:
+            break
+        }
+    }
+
+    /// WiiM HTTP API 의 setPlayerCmd 명령.
+    private func wiimCommand(for key: RemoteKey) -> String? {
+        switch key {
+        case .playPause: return "setPlayerCmd:onepause"
+        case .previous: return "setPlayerCmd:prev"
+        case .next: return "setPlayerCmd:next"
+        case .stop: return "setPlayerCmd:stop"
         default: return nil
         }
     }
@@ -106,12 +190,7 @@ struct RemoteDispatcher {
         case .next: return "RCRC52503200"
         case .stop: return "RCRC52505400"
 
-        // MODEL 30 입력 직접 선택 (IRTX, ND8006 protocol 의 AMP 입력 코드)
-        case .ampInputCD: return "IRTX20063"
-        case .ampInputLine1: return "IRTX17063"
-        case .ampInputLine2: return "IRTX1600010"
-        case .ampInputRecorder: return "IRTX26063"
-        case .ampInputPhono: return "IRTX21063"
+        // MODEL 30 입력 (IRTX, ND8006 protocol 의 AMP 입력 코드) — 배선 순서는 MarantzControl.ampInputs
         case .inputUp, .inputDown:
             return ampInputIndex(for: key).map { MarantzControl.ampInputs[$0].code }
         // MODEL 30 의 TONE/BALANCE 는 톤·밸런스 회로 켜기/끄기 토글 = Marantz 앰프의 Source Direct (ND8006 protocol "AMP: Source Direct")

@@ -41,17 +41,21 @@ final class MarantzControl {
 
     var isConnected: Bool { status == .connected }
 
-    /// MODEL 30 입력 (SACD 30n 리모컨 버스로 보내는 IRTX 코드). 앰프는 상태를 알려 주지 않으므로
-    /// 마지막으로 고른 입력을 기억해 INPUT ∧∨ 의 기준으로 쓴다.
-    nonisolated static let ampInputs: [(code: String, name: String)] = [
-        ("IRTX20063", "CD"),
-        ("IRTX17063", "LINE 1"),
-        ("IRTX1600010", "LINE 2"),
-        ("IRTX26063", "RECORDER"),
-        ("IRTX21063", "PHONO"),
+    /// MODEL 30 입력 (SACD 30n 리모컨 버스로 보내는 IRTX 코드). 실제 배선 순서대로만 둔다.
+    /// 앰프는 상태를 알려 주지 않으므로 마지막으로 고른 입력을 기억해 INPUT ∧∨ 의 기준으로 쓴다.
+    nonisolated static let ampInputs: [(code: String, name: String, device: String)] = [
+        ("IRTX20063", "CD", "SACD 30n"),
+        ("IRTX17063", "LINE 1", "SA-15S1"),
+        ("IRTX1706310", "TUNER", "Inkel TD-2010"),
+        ("IRTX21063", "PHONO", "Denon DP-37F"),
     ]
-    nonisolated private static let ampInputKey = "sacd30n.ampInput"
-    private(set) var ampInputIndex: Int = min(max(UserDefaults.standard.integer(forKey: MarantzControl.ampInputKey), 0), 4)
+    nonisolated private static let ampInputKey = "sacd30n.ampInput.v2"
+    private(set) var ampInputIndex: Int = min(max(UserDefaults.standard.integer(forKey: MarantzControl.ampInputKey), 0),
+                                              MarantzControl.ampInputs.count - 1)
+
+    /// SA-15S1 (SACD 30n 리모컨 버스로 연결된 세컨드 SACD). 상태를 알려 주지 않으므로 앱에서 누른 기준으로 기억한다.
+    var sa15Power = false
+    var sa15Playing = false
 
     func setAmpInput(_ index: Int) {
         guard Self.ampInputs.indices.contains(index) else { return }

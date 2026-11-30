@@ -9,6 +9,7 @@ import SwiftUI
 public final class SACD30nController {
     let heos = HEOSClient()
     let ip = MarantzControl()
+    let wiim = WiiMClient()
 
     public init() {}
 
@@ -70,6 +71,7 @@ public struct SACD30nRemoteView: View {
             RemoteView(wideInsets: wideInsets)
                 .environment(controller.heos)
                 .environment(controller.ip)
+                .environment(controller.wiim)
                 .task { controller.connect() }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {

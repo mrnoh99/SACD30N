@@ -7,7 +7,9 @@ struct RemoteView: View {
     var wideInsets = EdgeInsets()
     @Environment(HEOSClient.self) private var heos
     @Environment(MarantzControl.self) private var ip
+    @Environment(WiiMClient.self) private var wiim
     @AppStorage(VolumeTarget.storageKey) private var volumeTargetRaw = VolumeTarget.amp.rawValue
+    @AppStorage(PlaybackTarget.storageKey) private var playbackTargetRaw = PlaybackTarget.sacd30n.rawValue
     @State private var sheet: ActiveSheet?
     /// 넓은 화면에서 축소 전 리모컨 크기
     @State private var wideNaturalSize: CGSize = .zero
@@ -24,7 +26,8 @@ struct RemoteView: View {
 
     private var volumeTarget: VolumeTarget { VolumeTarget(rawValue: volumeTargetRaw) ?? .amp }
     private var dispatcher: RemoteDispatcher {
-        RemoteDispatcher(heos: heos, ip: ip, volumeTarget: volumeTarget)
+        RemoteDispatcher(heos: heos, ip: ip, volumeTarget: volumeTarget, wiim: wiim,
+                         target: PlaybackTarget(rawValue: playbackTargetRaw) ?? .sacd30n)
     }
 
     var body: some View {
@@ -230,6 +233,11 @@ struct RemoteView: View {
                     Text(MarantzControl.ampInputs[ip.ampInputIndex].name)
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(Color(red: 1.0, green: 0.74, blue: 0.32))
+                    Text(MarantzControl.ampInputs[ip.ampInputIndex].device)
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.5))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 Color.clear.frame(height: 1)
                 Text("VOLUME").panelCaption()
@@ -409,7 +417,10 @@ struct RemoteView: View {
 private struct StatusHeader: View {
     @Environment(HEOSClient.self) private var heos
     @Environment(MarantzControl.self) private var ip
+    @AppStorage(PlaybackTarget.storageKey) private var playbackTargetRaw = PlaybackTarget.sacd30n.rawValue
     let onSettings: () -> Void
+
+    private var target: PlaybackTarget { PlaybackTarget(rawValue: playbackTargetRaw) ?? .sacd30n }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -421,6 +432,25 @@ private struct StatusHeader: View {
                 .foregroundStyle(.white.opacity(0.7))
                 .lineLimit(1)
             Spacer()
+            // 재생 키(⏮ ⏯ ⏭ ⏹ ⏏ CD 전원 RANDOM REPEAT)가 조종할 기기
+            Menu {
+                Picker("재생 대상", selection: $playbackTargetRaw) {
+                    ForEach(PlaybackTarget.allCases) { t in
+                        Text(t.label).tag(t.rawValue)
+                    }
+                }
+            } label: {
+                HStack(spacing: 3) {
+                    Image(systemName: "play.circle")
+                    Text(target.label)
+                    Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color(red: 1.0, green: 0.74, blue: 0.32))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.white.opacity(0.06)))
+            }
             Button(action: onSettings) { Image(systemName: "gearshape") }
         }
         .font(.footnote)
@@ -578,4 +608,5 @@ private extension Text {
     RemoteView()
         .environment(HEOSClient())
         .environment(MarantzControl())
+        .environment(WiiMClient())
 }

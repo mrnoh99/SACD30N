@@ -3,6 +3,9 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(HEOSClient.self) private var client
     @Environment(MarantzControl.self) private var ip
+    @Environment(WiiMClient.self) private var wiim
+    @State private var wiimHostText = ""
+    @State private var wiimTesting = false
     @AppStorage(VolumeTarget.storageKey) private var volumeTarget = VolumeTarget.amp.rawValue
     @Environment(\.dismiss) private var dismiss
     @State private var hostText = ""
@@ -116,6 +119,47 @@ struct SettingsView: View {
                     Text("전원, 트레이, SLEEP, 커서, 숫자 키 등은 이 연결로 보냅니다. 기기는 이 연결을 한 번에 하나만 허용할 수 있으므로, Home Assistant 같은 다른 제어기가 23번 포트를 쓰고 있으면 연결이 끊길 수 있습니다. 기기 설정에서 네트워크 제어(Network Control)를 '항상 켜짐'으로 두면 대기 상태에서도 전원을 켤 수 있습니다.")
                 }
 
+                Section {
+                    TextField("예: 192.168.0.60", text: $wiimHostText)
+                        .keyboardType(.numbersAndPunctuation)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .onSubmit { wiim.setHost(wiimHostText) }
+                    Button {
+                        wiim.setHost(wiimHostText)
+                        wiimTesting = true
+                        Task {
+                            _ = await wiim.send("getStatusEx")
+                            wiimTesting = false
+                        }
+                    } label: {
+                        HStack {
+                            Text("저장하고 연결 확인")
+                            Spacer()
+                            if wiimTesting { ProgressView() }
+                        }
+                    }
+                    .disabled(wiimHostText.trimmingCharacters(in: .whitespaces).isEmpty || wiimTesting)
+                    if let response = wiim.lastResponse {
+                        Text(response)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(3)
+                    }
+                } header: {
+                    Text("WiiM Mini")
+                } footer: {
+                    Text("리모컨 맨 위의 재생 대상을 WiiM Mini로 고르면 ⏮ ⏯ ⏭ ⏹ 키가 WiiM Mini로 갑니다. IP는 WiiM Home 앱의 기기 정보에서 확인할 수 있습니다.")
+                }
+
+                Section {
+                    Text("SACD 30n의 REMOTE CONTROL OUT → MODEL 30 IN, MODEL 30 OUT → SA-15S1 IN 으로 연결하고, SA-15S1 뒷면 스위치를 EXT 로 둡니다. 재생 대상을 SA-15S1로 고르면 ⏮ ⏯ ⏭ ⏹ ⏏, CD 전원, RANDOM, REPEAT 키가 SA-15S1로 갑니다.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("SA-15S1")
+                }
+
                 Section("HEOS (포트 1255) — 재생 정보") {
                     LabeledContent("연결", value: client.status.label)
                     if let player = client.currentPlayer {
@@ -135,7 +179,10 @@ struct SettingsView: View {
                     Button("완료") { dismiss() }
                 }
             }
-            .onAppear { hostText = client.host }
+            .onAppear {
+                hostText = client.host
+                wiimHostText = wiim.host
+            }
         }
     }
 

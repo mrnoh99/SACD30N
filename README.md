@@ -20,13 +20,22 @@
 | CD | `SICD` | Bluetooth | `SIBT` |
 | FAVORITES | `RCRC52511921` | ⏮ ⏯ ⏭ ⏹ | `RCRC52503300` `RCRC52505300` `RCRC52503200` `RCRC52505400` |
 | VOLUME + − (AMP) | `IRTX1616` / `IRTX1617` | 음소거 (AMP) | `IRTX1613` |
-| INPUT ∧ ∨ (AMP) | CD `IRTX20063` → LINE 1 `IRTX17063` → LINE 2 `IRTX1600010` → RECORDER `IRTX26063` → PHONO `IRTX21063` 순서로 전환 | | |
+| INPUT ∧ ∨ (AMP) | CD `IRTX20063` (SACD 30n) → LINE 1 `IRTX17063` (SA-15S1) → TUNER `IRTX1706310` (Inkel) → PHONO `IRTX21063` (턴테이블) | | |
 | 커서 ↑↓←→ / ENTER | `RCRC52508000` `8100` `8500` `8600` / `RCRC52508700` | TONE/BALANCE (AMP) | `IRTX1634` (Source Direct 토글 = 톤·밸런스 회로 켜기/끄기) |
 | 볼륨/음소거 (SACD 30n 선택 시) | `MVUP` `MVDOWN` `MUON` `MUOFF` | | |
 | QUEUE / PROGRAM | `RCRC52503610` / CD일 때 `RCRC52503600` | OPTION | `RCRC52508220` |
 | BACK / SETUP | `RCRC52508710` / `RCRC52508200` | | |
 | 1–9, 0 | `RCRC52500100` … `RCRC52500900`, `RCRC52500000` | a/A (+10) / CLEAR | `RCRC52501000` / `RCRC52504900` |
 | RANDOM / REPEAT | `RCRC52502800` / `RCRC52502900` | INFO / DIMMER | `RCRC52501100` / `RCRC52507100` |
+
+### 재생 대상 (리모컨 맨 위 메뉴)
+⏮ ⏯ ⏭ ⏹ ⏏, CD 전원, RANDOM, REPEAT 키가 조종할 기기를 고릅니다.
+
+| 대상 | 경로 | 명령 |
+|---|---|---|
+| SACD 30n | IP 제어 | 위 표 |
+| SA-15S1 | SACD 30n → MODEL 30 → SA-15S1 리모컨 버스 (SA-15S1 스위치 EXT) | 전원 `IRTX2001201`/`IRTX2001202`, 재생 `IRTX20053`, 일시정지 `IRTX20048`, 정지 `IRTX20054`, 이전/다음 `IRTX20033`/`IRTX20032`, 트레이 `IRTX20045`, 반복 `IRTX20029`, 셔플 `IRTX20028` |
+| WiiM Mini | HTTP API (`https://IP/httpapi.asp?command=`) | `setPlayerCmd:onepause` `prev` `next` `stop` |
 
 명령 출처: Marantz ND8006 IP 제어 프로토콜 v1.1.0 (SACD 30n과 같은 세대 네트워크 플레이어).
 AMP 키는 SACD 30n과 Marantz MODEL 30이 **REMOTE CONTROL 단자**로 연결되어 있어야 동작합니다.
