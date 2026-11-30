@@ -45,11 +45,11 @@ final class MarantzControl {
     /// 앰프는 상태를 알려 주지 않으므로 마지막으로 고른 입력을 기억해 INPUT ∧∨ 의 기준으로 쓴다.
     nonisolated static let ampInputs: [(code: String, name: String, device: String)] = [
         ("IRTX20063", "CD", "SACD 30n"),
-        ("IRTX1706310", "TUNER", "Inkel TD-2010"),
         ("IRTX17063", "LINE 1", "SA-15S1"),
+        ("IRTX1706310", "TUNER", "Inkel TD-2010"),
         ("IRTX21063", "PHONO", "Denon DP-37F"),
     ]
-    nonisolated private static let ampInputKey = "sacd30n.ampInput.v3"
+    nonisolated private static let ampInputKey = "sacd30n.ampInput.v4"
     private(set) var ampInputIndex: Int = min(max(UserDefaults.standard.integer(forKey: MarantzControl.ampInputKey), 0),
                                               MarantzControl.ampInputs.count - 1)
 
