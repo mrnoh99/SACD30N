@@ -44,12 +44,13 @@ final class MarantzControl {
     /// MODEL 30 입력 (SACD 30n 리모컨 버스로 보내는 IRTX 코드). 실제 배선 순서대로만 둔다.
     /// 앰프는 상태를 알려 주지 않으므로 마지막으로 고른 입력을 기억해 INPUT ∧∨ 의 기준으로 쓴다.
     nonisolated static let ampInputs: [(code: String, name: String, device: String)] = [
+        // RC-5 시스템 17 = TUNER. ND8006 문서의 LINE 1 / TUNER 표기는 실제 MODEL 30 과 반대였다.
         ("IRTX20063", "CD", "SACD 30n"),
-        ("IRTX17063", "LINE 1", "SA-15S1"),
-        ("IRTX1706310", "TUNER", "Inkel TD-2010"),
+        ("IRTX17063", "TUNER", "Inkel TD-2010"),
+        ("IRTX1706310", "LINE 1", "SA-15S1"),
         ("IRTX21063", "PHONO", "Denon DP-37F"),
     ]
-    nonisolated private static let ampInputKey = "sacd30n.ampInput.v4"
+    nonisolated private static let ampInputKey = "sacd30n.ampInput.v5"
     private(set) var ampInputIndex: Int = min(max(UserDefaults.standard.integer(forKey: MarantzControl.ampInputKey), 0),
                                               MarantzControl.ampInputs.count - 1)
 
